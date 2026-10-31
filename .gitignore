@@ -4,5 +4,7 @@ dist
 *.local
 .system_generated
 tsconfig.tsbuildinfo
+.env
+downloads/
 
 .vercel
