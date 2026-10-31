@@ -23,11 +23,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   
   // Default customer selling price: initial price priority:
   // 1. Existing quotation price
-  // 2. MOP
+  // 2. Member Price (MemberAmount)
   // 3. MRP
   const initialSellingPrice = existingItem
     ? existingItem.customerSellingPrice
-    : (product.mop ?? product.mrp ?? 0);
+    : (product.memberAmount ?? product.mrp ?? 0);
 
   const [sellingPriceInput, setSellingPriceInput] = useState<string>(
     initialSellingPrice ? String(initialSellingPrice) : ''
@@ -173,7 +173,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           )}
 
-          {/* Pricing Grid - 3 Core Prices: MRP, Member Price (MOP), and Distributor Price */}
+          {/* Pricing Grid - 3 Core Prices: MRP, Member Price (MemberAmount), and Distributor Price */}
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
               Official Price Hierarchy
@@ -188,13 +188,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </p>
               </div>
 
-              {/* 2. Member Price (MOP) */}
+              {/* 2. Member Price (MemberAmount) */}
               <div className="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200/80 shadow-xs flex flex-col justify-center">
                 <span className="text-[10px] text-amber-800 font-bold uppercase tracking-tight truncate">
-                  2. Member (MOP)
+                  2. Member Price
                 </span>
                 <p className="text-sm sm:text-base font-extrabold text-amber-950 mt-0.5">
-                  {formatINR(product.mop ?? product.memberAmount)}
+                  {formatINR(product.memberAmount)}
                 </p>
               </div>
 
@@ -209,14 +209,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </p>
               </div>
             </div>
-
-            {/* Additional details if Member Amount is listed separately from MOP */}
-            {product.memberAmount !== null && product.memberAmount !== product.mop && (
-              <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-white border border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-                <span>Member Base Cost:</span>
-                <span className="font-semibold text-slate-700 font-mono">{formatINR(product.memberAmount)}</span>
-              </div>
-            )}
 
             {product.remarks && (
               <div className="mt-3 pt-2 text-xs text-slate-500 italic border-t border-slate-200/60">
@@ -246,15 +238,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             {/* Quick Price Shortcuts */}
             <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
               <span className="text-[11px] text-slate-400 font-medium">Fill from:</span>
-              {product.mop && (
-                <button
-                  type="button"
-                  onClick={() => setSellingPriceInput(String(product.mop))}
-                  className="text-xs px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100"
-                >
-                  MOP ({formatINR(product.mop)})
-                </button>
-              )}
               {product.mrp && (
                 <button
                   type="button"
@@ -262,6 +245,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   className="text-xs px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100"
                 >
                   MRP ({formatINR(product.mrp)})
+                </button>
+              )}
+              {product.memberAmount && (
+                <button
+                  type="button"
+                  onClick={() => setSellingPriceInput(String(product.memberAmount))}
+                  className="text-xs px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100"
+                >
+                  Member ({formatINR(product.memberAmount)})
                 </button>
               )}
             </div>

@@ -62,25 +62,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="space-y-6 pb-24 animate-fade-in">
       {/* Hero Section with Prominent Search */}
-      <div className="bg-gradient-to-b from-rose-700 via-rose-700 to-rose-800 text-white pt-3 pb-8 px-4 rounded-b-[2.5rem] shadow-lg shadow-rose-950/20">
-        <div className="max-w-lg mx-auto space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-rose-200 uppercase tracking-wider">
-                Quick Price & Product Search
-              </p>
-              <h2 className="text-xl font-extrabold tracking-tight">
-                Find in &lt; 15 Seconds
-              </h2>
-            </div>
-            <div className="text-right">
-              <span className="text-xs text-rose-200 block font-medium">Catalogue Size</span>
-              <span className="text-lg font-black text-amber-300">
-                {products.length} Products
-              </span>
-            </div>
-          </div>
-
+      <div className="bg-gradient-to-b from-rose-700 via-rose-700 to-rose-800 text-white pt-4 pb-6 px-4 rounded-b-[2rem] shadow-lg shadow-rose-950/20">
+        <div className="max-w-lg mx-auto">
           {/* Prominent Instant Search Box */}
           <div className="relative">
             <div className="relative flex items-center">

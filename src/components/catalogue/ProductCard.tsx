@@ -89,13 +89,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
             </span>
           </div>
 
-          {/* 2. Member Price (MOP) */}
+          {/* 2. Member Price (strictly MemberAmount) */}
           <div className="bg-amber-50/80 px-2 py-1.5 rounded-xl border border-amber-200/60 flex flex-col justify-center">
             <span className="text-[10px] text-amber-800 font-bold uppercase tracking-tight truncate">
-              Member (MOP)
+              Member Price
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-amber-950 leading-tight">
-              {formatINR(product.mop ?? product.memberAmount)}
+              {formatINR(product.memberAmount)}
             </span>
           </div>
 
@@ -103,7 +103,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
           <div className="bg-rose-50/80 px-2 py-1.5 rounded-xl border border-rose-200/60 flex flex-col justify-center">
             <span className="text-[10px] text-rose-800 font-bold flex items-center gap-0.5 uppercase tracking-tight truncate">
               <Lock className="w-2.5 h-2.5 text-rose-600 flex-shrink-0" />
-              <span>Dist. Price</span>
+              <span>Distributor Price</span>
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-rose-950 font-mono leading-tight">
               {formatINR(product.distributorAmount)}
