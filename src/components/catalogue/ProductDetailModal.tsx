@@ -1,0 +1,303 @@
+import React, { useState, useEffect } from 'react';
+import { X, Lock, Tag, ShoppingCart, Share2, Plus, Minus, AlertCircle, Edit } from 'lucide-react';
+import { ProductWithOffer } from '../../types';
+import { formatINR, parseNumber } from '../../utils/formatters';
+import { useSelection } from '../../context/SelectionContext';
+
+interface ProductDetailModalProps {
+  product: ProductWithOffer | null;
+  onClose: () => void;
+  onOpenOfferModal: (product: ProductWithOffer) => void;
+  onQuickShare: (product: ProductWithOffer, sellingPrice: number, quantity: number) => void;
+}
+
+export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
+  product,
+  onClose,
+  onOpenOfferModal,
+  onQuickShare,
+}) => {
+  const { isSelected, getItem, addItem, updateQuantity, updatePrice } = useSelection();
+
+  if (!product) return null;
+
+  const existingItem = getItem(product.sku);
+  
+  // Default customer selling price: initial price priority:
+  // 1. Existing quotation price
+  // 2. Active offer price
+  // 3. MOP
+  // 4. MRP
+  const initialSellingPrice = existingItem
+    ? existingItem.customerSellingPrice
+    : (product.activeOffer?.offerPrice ?? product.mop ?? product.mrp ?? 0);
+
+  const [sellingPriceInput, setSellingPriceInput] = useState<string>(
+    initialSellingPrice ? String(initialSellingPrice) : ''
+  );
+  const [quantity, setQuantity] = useState<number>(existingItem ? existingItem.quantity : 1);
+  const [addedSuccess, setAddedSuccess] = useState(false);
+
+  useEffect(() => {
+    if (existingItem) {
+      setSellingPriceInput(String(existingItem.customerSellingPrice));
+      setQuantity(existingItem.quantity);
+    } else {
+      const defaultP = product.activeOffer?.offerPrice ?? product.mop ?? product.mrp ?? 0;
+      setSellingPriceInput(defaultP ? String(defaultP) : '');
+      setQuantity(1);
+    }
+  }, [product, existingItem]);
+
+  const numericSellingPrice = parseNumber(sellingPriceInput) || 0;
+
+  const handleSaveToQuote = () => {
+    addItem(product, numericSellingPrice, quantity);
+    setAddedSuccess(true);
+    setTimeout(() => {
+      setAddedSuccess(false);
+      onClose();
+    }, 400);
+  };
+
+  const handleShareNow = () => {
+    onQuickShare(product, numericSellingPrice, quantity);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+      <div
+        className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden pb-safe"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between bg-slate-50/50">
+          <div>
+            <div className="flex items-center space-x-2">
+              <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md">
+                {product.category || 'General'}
+              </span>
+              <span className="text-xs font-mono text-slate-500">
+                SKU: {product.sku}
+              </span>
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-1 leading-snug">
+              {product.name}
+            </h2>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="p-1.5 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="px-5 py-4 overflow-y-auto space-y-4">
+          {/* Active Offer Banner if present */}
+          {product.activeOffer && (
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start justify-between gap-2">
+              <div className="flex items-start space-x-2">
+                <Tag className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                <div>
+                  <div className="text-xs font-bold text-amber-900">
+                    Active Offer: {formatINR(product.activeOffer.offerPrice)}
+                  </div>
+                  <div className="text-xs text-amber-700 mt-0.5">
+                    {product.activeOffer.offerDescription || 'Special promotional price'}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  setSellingPriceInput(String(product.activeOffer!.offerPrice));
+                }}
+                className="text-xs font-bold text-amber-800 bg-amber-200/80 px-2.5 py-1 rounded-lg hover:bg-amber-300 transition"
+              >
+                Use
+              </button>
+            </div>
+          )}
+
+          {/* Pricing Grid */}
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+              Standard Pricing Information
+            </h4>
+
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
+                <span className="text-xs text-slate-400 font-medium">MRP</span>
+                <p className="text-base font-extrabold text-slate-900 mt-0.5">
+                  {formatINR(product.mrp)}
+                </p>
+              </div>
+
+              <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
+                <span className="text-xs text-slate-400 font-medium">MOP</span>
+                <p className="text-base font-bold text-slate-800 mt-0.5">
+                  {formatINR(product.mop)}
+                </p>
+              </div>
+            </div>
+
+            {/* Internal Confidential Prices */}
+            <div className="mt-3 pt-3 border-t border-slate-200/60">
+              <div className="flex items-center space-x-1.5 text-xs text-rose-700 font-semibold mb-2">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Distributor Confidential Cost</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100/60">
+                  <span className="text-[11px] text-rose-900/70 font-medium">Distributor Amount</span>
+                  <p className="text-sm font-bold text-rose-950 font-mono mt-0.5">
+                    {formatINR(product.distributorAmount)}
+                  </p>
+                </div>
+
+                <div className="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100/60">
+                  <span className="text-[11px] text-rose-900/70 font-medium">Member Amount</span>
+                  <p className="text-sm font-bold text-rose-950 font-mono mt-0.5">
+                    {formatINR(product.memberAmount)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {product.remarks && (
+              <div className="mt-3 pt-2 text-xs text-slate-500 italic">
+                Remark: {product.remarks}
+              </div>
+            )}
+          </div>
+
+          {/* Customer Selling Price Manual Entry */}
+          <div className="bg-rose-50/30 rounded-2xl p-4 border-2 border-rose-200">
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+              Customer Selling Price (Manual Entry)
+            </label>
+            <div className="relative flex items-center">
+              <span className="absolute left-3.5 text-lg font-bold text-slate-500">₹</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={sellingPriceInput}
+                onChange={e => setSellingPriceInput(e.target.value)}
+                placeholder="Enter customer price..."
+                className="w-full pl-9 pr-4 py-3 bg-white text-lg font-bold text-slate-900 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 shadow-inner"
+              />
+            </div>
+
+            {/* Quick Price Shortcuts */}
+            <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+              <span className="text-[11px] text-slate-400 font-medium">Fill from:</span>
+              {product.mop && (
+                <button
+                  type="button"
+                  onClick={() => setSellingPriceInput(String(product.mop))}
+                  className="text-xs px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100"
+                >
+                  MOP ({formatINR(product.mop)})
+                </button>
+              )}
+              {product.mrp && (
+                <button
+                  type="button"
+                  onClick={() => setSellingPriceInput(String(product.mrp))}
+                  className="text-xs px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100"
+                >
+                  MRP ({formatINR(product.mrp)})
+                </button>
+              )}
+              {product.activeOffer && (
+                <button
+                  type="button"
+                  onClick={() => setSellingPriceInput(String(product.activeOffer!.offerPrice))}
+                  className="text-xs px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 font-semibold hover:bg-amber-200"
+                >
+                  Offer ({formatINR(product.activeOffer.offerPrice)})
+                </button>
+              )}
+            </div>
+
+            {/* Quantity Stepper */}
+            <div className="flex items-center justify-between mt-4 pt-3 border-t border-rose-100">
+              <span className="text-xs font-bold text-slate-700">Quantity</span>
+              <div className="flex items-center space-x-2 bg-white rounded-xl border border-slate-200 p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                  className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold hover:bg-slate-200 active:scale-90 transition"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="w-8 text-center font-bold text-slate-900 text-sm">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity(q => q + 1)}
+                  className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold hover:bg-slate-200 active:scale-90 transition"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Total Calculation */}
+            {numericSellingPrice > 0 && (
+              <div className="mt-3 flex items-center justify-between text-xs font-semibold text-slate-600 bg-white/70 p-2.5 rounded-xl border border-rose-100">
+                <span>Subtotal for {quantity} item(s):</span>
+                <span className="text-sm font-extrabold text-rose-700">
+                  {formatINR(numericSellingPrice * quantity)}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Modal Action Buttons */}
+        <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center gap-2">
+          {/* Manage Offer Button */}
+          <button
+            type="button"
+            onClick={() => onOpenOfferModal(product)}
+            className="flex items-center justify-center space-x-1 px-3 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-100 active:scale-95 transition"
+            title="Manage Offer for this product"
+          >
+            <Edit className="w-4 h-4 text-amber-600" />
+            <span className="hidden xs:inline">Offer</span>
+          </button>
+
+          {/* Quick Share on WhatsApp for this single item */}
+          <button
+            type="button"
+            onClick={handleShareNow}
+            className="flex-1 flex items-center justify-center space-x-1.5 py-3 rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs hover:bg-emerald-100 active:scale-95 transition"
+          >
+            <Share2 className="w-4 h-4 text-emerald-600" />
+            <span>Instant Share</span>
+          </button>
+
+          {/* Add to Quotation Cart */}
+          <button
+            type="button"
+            onClick={handleSaveToQuote}
+            className={`flex-1 flex items-center justify-center space-x-1.5 py-3 rounded-xl font-bold text-xs shadow-md active:scale-95 transition ${
+              addedSuccess
+                ? 'bg-emerald-600 text-white'
+                : 'bg-rose-600 text-white hover:bg-rose-700 shadow-rose-200'
+            }`}
+          >
+            <ShoppingCart className="w-4 h-4" />
+            <span>{existingItem ? 'Update Quote' : 'Add to Quote'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
