@@ -121,54 +121,53 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           )}
 
-          {/* Pricing Grid */}
+          {/* Pricing Grid - 3 Core Prices: MRP, Member Price (MOP), and Distributor Price */}
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-              Standard Pricing Information
+            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+              Official Price Hierarchy
             </h4>
 
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
-                <span className="text-xs text-slate-400 font-medium">MRP</span>
-                <p className="text-base font-extrabold text-slate-900 mt-0.5">
+            <div className="grid grid-cols-3 gap-2 text-sm">
+              {/* 1. MRP */}
+              <div className="bg-white p-2.5 rounded-xl border border-slate-100 shadow-xs flex flex-col justify-center">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">1. MRP</span>
+                <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
                   {formatINR(product.mrp)}
                 </p>
               </div>
 
-              <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
-                <span className="text-xs text-slate-400 font-medium">MOP</span>
-                <p className="text-base font-bold text-slate-800 mt-0.5">
-                  {formatINR(product.mop)}
+              {/* 2. Member Price (MOP) */}
+              <div className="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200/80 shadow-xs flex flex-col justify-center">
+                <span className="text-[10px] text-amber-800 font-bold uppercase tracking-tight truncate">
+                  2. Member (MOP)
+                </span>
+                <p className="text-sm sm:text-base font-extrabold text-amber-950 mt-0.5">
+                  {formatINR(product.mop ?? product.memberAmount)}
+                </p>
+              </div>
+
+              {/* 3. Distributor Price */}
+              <div className="bg-rose-50/70 p-2.5 rounded-xl border border-rose-200/80 shadow-xs flex flex-col justify-center">
+                <span className="text-[10px] text-rose-800 font-bold uppercase tracking-tight flex items-center gap-0.5 truncate">
+                  <Lock className="w-2.5 h-2.5 text-rose-600 flex-shrink-0" />
+                  <span>3. Dist. Price</span>
+                </span>
+                <p className="text-sm sm:text-base font-extrabold text-rose-950 font-mono mt-0.5">
+                  {formatINR(product.distributorAmount)}
                 </p>
               </div>
             </div>
 
-            {/* Internal Confidential Prices */}
-            <div className="mt-3 pt-3 border-t border-slate-200/60">
-              <div className="flex items-center space-x-1.5 text-xs text-rose-700 font-semibold mb-2">
-                <Lock className="w-3.5 h-3.5" />
-                <span>Distributor Confidential Cost</span>
+            {/* Additional details if Member Amount is listed separately from MOP */}
+            {product.memberAmount !== null && product.memberAmount !== product.mop && (
+              <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-white border border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+                <span>Member Base Cost:</span>
+                <span className="font-semibold text-slate-700 font-mono">{formatINR(product.memberAmount)}</span>
               </div>
-
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div className="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100/60">
-                  <span className="text-[11px] text-rose-900/70 font-medium">Distributor Amount</span>
-                  <p className="text-sm font-bold text-rose-950 font-mono mt-0.5">
-                    {formatINR(product.distributorAmount)}
-                  </p>
-                </div>
-
-                <div className="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100/60">
-                  <span className="text-[11px] text-rose-900/70 font-medium">Member Amount</span>
-                  <p className="text-sm font-bold text-rose-950 font-mono mt-0.5">
-                    {formatINR(product.memberAmount)}
-                  </p>
-                </div>
-              </div>
-            </div>
+            )}
 
             {product.remarks && (
-              <div className="mt-3 pt-2 text-xs text-slate-500 italic">
+              <div className="mt-3 pt-2 text-xs text-slate-500 italic border-t border-slate-200/60">
                 Remark: {product.remarks}
               </div>
             )}

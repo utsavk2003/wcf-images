@@ -57,28 +57,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         )}
       </div>
 
-      {/* Pricing Grid */}
-      <div className="pt-2 border-t border-slate-100 flex items-end justify-between">
-        <div>
-          <div className="text-[11px] text-slate-400 font-medium">MRP</div>
-          <div className="text-sm font-extrabold text-slate-800">
-            {formatINR(product.mrp)}
+      {/* 3 Core Prices: MRP, Member Price (MOP), and Distributor Price */}
+      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 flex-1 text-left">
+          {/* 1. MRP */}
+          <div className="bg-slate-50 px-2 py-1.5 rounded-xl border border-slate-100 flex flex-col justify-center">
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">MRP</span>
+            <span className="text-xs sm:text-sm font-extrabold text-slate-800 leading-tight">
+              {formatINR(product.mrp)}
+            </span>
           </div>
-        </div>
 
-        {/* Distributor Internal Cost */}
-        <div className="text-right">
-          <div className="text-[10px] text-slate-400 font-medium flex items-center justify-end gap-0.5">
-            <Lock className="w-2.5 h-2.5 text-slate-400" />
-            <span>Dist. Cost</span>
+          {/* 2. Member Price (MOP) */}
+          <div className="bg-amber-50/80 px-2 py-1.5 rounded-xl border border-amber-200/60 flex flex-col justify-center">
+            <span className="text-[10px] text-amber-800 font-bold uppercase tracking-tight truncate">
+              Member (MOP)
+            </span>
+            <span className="text-xs sm:text-sm font-extrabold text-amber-950 leading-tight">
+              {formatINR(product.mop ?? product.memberAmount)}
+            </span>
           </div>
-          <div className="text-xs font-semibold text-slate-600 font-mono">
-            {formatINR(product.distributorAmount)}
+
+          {/* 3. Distributor Price */}
+          <div className="bg-rose-50/80 px-2 py-1.5 rounded-xl border border-rose-200/60 flex flex-col justify-center">
+            <span className="text-[10px] text-rose-800 font-bold flex items-center gap-0.5 uppercase tracking-tight truncate">
+              <Lock className="w-2.5 h-2.5 text-rose-600 flex-shrink-0" />
+              <span>Dist. Price</span>
+            </span>
+            <span className="text-xs sm:text-sm font-extrabold text-rose-950 font-mono leading-tight">
+              {formatINR(product.distributorAmount)}
+            </span>
           </div>
         </div>
 
         {/* Quick Add Button */}
-        <div className="pl-2">
+        <div className="pl-1 flex-shrink-0">
           <button
             onClick={handleQuickAdd}
             aria-label={selected ? 'Added to quote' : 'Add to quote'}
