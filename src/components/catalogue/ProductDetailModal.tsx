@@ -108,6 +108,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   src={productImages[activeImageIndex]}
                   alt={`${product.name} - view ${activeImageIndex + 1}`}
                   className="w-full h-full object-contain mix-blend-multiply transition-all duration-300"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    const cdnFallback = (product.images || []).find(img => img.startsWith('http')) || '';
+                    if (cdnFallback && target.src !== cdnFallback) {
+                      target.src = cdnFallback;
+                    }
+                  }}
                 />
 
                 {/* Left/Right Carousel Nav Arrows if > 1 images */}

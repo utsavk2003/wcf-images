@@ -20,6 +20,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
   };
 
   const displayImage = product.primaryImage || (product.images && product.images[0]) || '';
+  const cdnFallback = (product.images || []).find(img => img.startsWith('http')) || '';
   const imagesCount = product.images ? product.images.length : (displayImage ? 1 : 0);
 
   return (
@@ -46,7 +47,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
               loading="lazy"
               className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
               onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
+                const target = e.target as HTMLImageElement;
+                if (cdnFallback && target.src !== cdnFallback) {
+                  target.src = cdnFallback;
+                } else {
+                  target.style.display = 'none';
+                }
               }}
             />
           ) : (
