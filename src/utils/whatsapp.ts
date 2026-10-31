@@ -12,7 +12,7 @@ export const DEFAULT_SHARE_CONFIG: ShareConfig = {
   // STRICT PRIVACY: Internal prices MUST be false by default
   includeDistributorAmount: false,
   includeMemberAmount: false,
-  customHeader: 'Wonderchef Products & Pricing',
+  customHeader: 'DG Enterprise - Wonderchef Authorized Distributor',
   customFooter: 'Thank you for your enquiry! Please let us know if you have any questions or would like to proceed with your order.',
 };
 

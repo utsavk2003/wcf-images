@@ -63,8 +63,8 @@ export const PwaInstallBanner: React.FC = () => {
             <Smartphone className="w-5 h-5 text-rose-900" />
           </div>
           <div>
-            <h4 className="text-sm font-bold leading-tight">Install Wonderchef App</h4>
-            <p className="text-xs text-rose-200">Instant offline access on your phone</p>
+            <h4 className="text-sm font-bold leading-tight">Install DG Enterprise App</h4>
+            <p className="text-xs text-amber-300 font-semibold">Wonderchef Authorized Distributor</p>
           </div>
         </div>
 

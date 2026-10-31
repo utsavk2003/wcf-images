@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'masked-icon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'Wonderchef Assistant',
-        short_name: 'Wonderchef',
-        description: 'Instant Product Search, Pricing & Quotation Tool for Wonderchef Distributors',
+        name: 'DG Enterprise - Wonderchef Authorized Distributor',
+        short_name: 'DG Enterprise',
+        description: 'DG Enterprise - Wonderchef Authorized Distributor: Instant Product Search, Pricing & Quotation Tool',
         theme_color: '#e11d48',
         background_color: '#ffffff',
         display: 'standalone',

@@ -80,8 +80,9 @@ export const App: React.FC = () => {
           <Loader2 className="w-8 h-8 animate-spin text-amber-300" />
         </div>
         <div className="text-center space-y-1">
-          <h2 className="text-xl font-bold tracking-tight">Wonderchef Assistant</h2>
-          <p className="text-xs text-rose-200">Initializing offline product database...</p>
+          <h2 className="text-xl font-bold tracking-tight">DG Enterprise</h2>
+          <p className="text-xs text-amber-300 font-semibold">Wonderchef Authorized Distributor</p>
+          <p className="text-[11px] text-rose-200">Initializing offline product database...</p>
         </div>
       </div>
     );

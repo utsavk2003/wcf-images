@@ -357,7 +357,7 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
     it('14 & 15. should format message preview with professional structure', () => {
       const msg = buildWhatsAppMessage(quoteItems, DEFAULT_SHARE_CONFIG);
 
-      expect(msg).toContain('*Wonderchef Products & Pricing*');
+      expect(msg).toContain('*DG Enterprise - Wonderchef Authorized Distributor*');
       expect(msg).toContain('1. Wonderchef Crimson Edge Air Fryer 3.8L');
       expect(msg).toContain('MRP: ₹8,000');
       expect(msg).toContain('Offer Price: ₹5,199 (Festive Special)');
@@ -373,11 +373,11 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       expect(DEFAULT_SHARE_CONFIG.includeDistributorAmount).toBe(false);
       expect(DEFAULT_SHARE_CONFIG.includeMemberAmount).toBe(false);
 
-      // Verify confidential prices are nowhere in customer message
+      // Verify confidential prices and cost labels are nowhere in customer message
       expect(msg).not.toContain('3,800');
       expect(msg).not.toContain('4,200');
-      expect(msg).not.toContain('Distributor');
-      expect(msg).not.toContain('Member');
+      expect(msg).not.toContain('Distributor Cost');
+      expect(msg).not.toContain('Member Cost');
     });
   });
 
@@ -580,8 +580,8 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       const manifestFile = fs.readFileSync('dist/manifest.webmanifest', 'utf8');
       const manifest = JSON.parse(manifestFile);
 
-      expect(manifest.name).toBe('Wonderchef Assistant');
-      expect(manifest.short_name).toBe('Wonderchef');
+      expect(manifest.name).toBe('DG Enterprise - Wonderchef Authorized Distributor');
+      expect(manifest.short_name).toBe('DG Enterprise');
       expect(manifest.display).toBe('standalone');
       expect(manifest.theme_color).toBe('#e11d48');
       expect(manifest.icons.length).toBeGreaterThan(0);

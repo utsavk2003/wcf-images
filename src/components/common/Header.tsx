@@ -36,13 +36,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart, onNavigateHome }) =>
             <ChefHat className="w-5 h-5 text-amber-300" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight leading-tight flex items-center gap-1.5">
-              Wonderchef
-              <span className="text-xs px-1.5 py-0.5 rounded bg-amber-400 text-rose-950 font-black tracking-wider uppercase">
-                Assistant
-              </span>
+            <h1 className="text-base font-bold tracking-tight leading-tight text-white flex items-center gap-1.5">
+              DG Enterprise
             </h1>
-            <p className="text-[11px] text-rose-200 font-medium">Distributor Pricing Portal</p>
+            <p className="text-[11px] text-amber-300 font-semibold tracking-tight">
+              Wonderchef Authorized Distributor
+            </p>
           </div>
         </button>
 
