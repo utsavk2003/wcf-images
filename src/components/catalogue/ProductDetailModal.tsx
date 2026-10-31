@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Lock, ShoppingCart, Share2, Plus, Minus, AlertCircle, ExternalLink, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
+import { X, Lock, ShoppingCart, Share2, Plus, Minus, AlertCircle, ExternalLink, ChevronLeft, ChevronRight, Image as ImageIcon, Search } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { formatINR, parseNumber } from '../../utils/formatters';
 import { useSelection } from '../../context/SelectionContext';
@@ -53,6 +53,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   }, [product, existingItem]);
 
   const numericSellingPrice = parseNumber(sellingPriceInput) || 0;
+
+  const googleSearchQuery = product
+    ? (product.name.toLowerCase().includes('wonderchef') ? product.name : `Wonderchef ${product.name}`)
+    : '';
+  const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(googleSearchQuery)}`;
 
   const handleSaveToQuote = () => {
     addItem(product, numericSellingPrice, quantity);
@@ -144,18 +149,33 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   {activeImageIndex + 1} / {productImages.length}
                 </span>
 
-                {/* View on Store link */}
-                {product.productUrl && (
+                {/* External Action Links: Wonderchef Store & Google Search */}
+                <div className="absolute top-2 right-2 flex flex-col items-end gap-1.5 z-10">
+                  {product.productUrl && (
+                    <a
+                      href={product.productUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition active:scale-95"
+                      title="Open product on official Wonderchef store"
+                    >
+                      <ExternalLink className="w-3 h-3 text-rose-600" />
+                      <span>View Store</span>
+                    </a>
+                  )}
+
+                  {/* Google Search Link directly below Wonderchef link */}
                   <a
-                    href={product.productUrl}
+                    href={googleSearchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="absolute top-2 right-2 inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition"
+                    className="inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-blue-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition active:scale-95"
+                    title="Search product on Google"
                   >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>View Store</span>
+                    <Search className="w-3 h-3 text-blue-600" />
+                    <span>Search Google</span>
                   </a>
-                )}
+                </div>
               </div>
 
               {/* Thumbnail Strip */}
