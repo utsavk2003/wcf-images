@@ -16,7 +16,6 @@ import { Product, ProductWithOffer, ImportResult, AppBackup } from '../../types'
 import { parseExcelWorkbook, exportProductsToExcel, createBackupPayload, downloadBackupFile } from '../../utils/excel';
 import { importProductsToDb, restoreDatabaseBackup, seedInitialDataIfNeeded, db } from '../../db/db';
 import { formatINR } from '../../utils/formatters';
-import { WonderchefSyncCard } from './WonderchefSyncCard';
 
 interface DataManagementViewProps {
   products: ProductWithOffer[];
@@ -199,9 +198,6 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
           </div>
         </div>
       </div>
-
-      {/* 1-Click Wonderchef Portal Inventory Sync Card */}
-      <WonderchefSyncCard onCatalogueUpdated={onRefresh} />
 
       {/* Status Alert */}
       {statusMessage && (
