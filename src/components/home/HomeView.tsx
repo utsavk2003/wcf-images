@@ -12,23 +12,24 @@ interface HomeViewProps {
   onNavigateToCatalogue: (category?: string, query?: string) => void;
 }
 
-const CATEGORIES = [
-  'Domestic Appliances',
-  'Electrical Appliances',
-  'Non-Electric',
-  'Cookware',
-  'Kitchen Appliances',
-  'Kitchen Tools',
-  'Food Container',
-  'Wonderchef',
-];
-
 export const HomeView: React.FC<HomeViewProps> = ({
   products,
   onSelectProduct,
   onNavigateToCatalogue,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Extract all categories dynamically ordered by product count
+  const categoriesList = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach(p => {
+      const cat = p.category || 'Uncategorized';
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat]) => cat);
+  }, [products]);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('wonderchef_recent_searches');
@@ -238,7 +239,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {CATEGORIES.map(category => {
+            {categoriesList.map(category => {
               const count = products.filter(p => p.category === category).length;
               return (
                 <button

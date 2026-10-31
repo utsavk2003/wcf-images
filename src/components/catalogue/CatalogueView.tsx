@@ -78,8 +78,13 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
           type="text"
           value={searchQuery}
           onChange={e => {
-            setSearchQuery(e.target.value);
+            const val = e.target.value;
+            setSearchQuery(val);
             setVisibleCount(50);
+            // Auto-switch to 'All' when user enters a search query so no products are locked out by an old category
+            if (val.trim() && selectedCategory !== 'All') {
+              setSelectedCategory('All');
+            }
           }}
           placeholder="Filter by name, SKU, air fryer, kettle..."
           className="w-full pl-10 pr-10 py-2.5 bg-white text-slate-900 rounded-xl border border-slate-200 text-sm font-semibold shadow-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"

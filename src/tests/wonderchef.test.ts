@@ -245,6 +245,51 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
         const res2 = filterProducts(allProducts, 'galaxy stove');
         expect(res2.length).toBe(6);
       });
+
+      // ---------------------------------------------------------------------
+      // Global 401-Product Catalogue Coverage & Natural Language Search Tests
+      // ---------------------------------------------------------------------
+      it('should find EVERY product (401/401) by exact SKU at #1 ranking position', () => {
+        let failures = 0;
+        for (const p of allProducts) {
+          const res = filterProducts(allProducts, p.sku);
+          if (res.length === 0 || res[0].sku !== p.sku) {
+            failures++;
+          }
+        }
+        expect(failures).toBe(0);
+      });
+
+      it('should resolve multi-word natural phrases: stainless steel, water bottle, gas stove, thermos, frypan', () => {
+        const ssRes = filterProducts(allProducts, 'stainless steel');
+        expect(ssRes.length).toBeGreaterThan(50);
+
+        const bottleRes = filterProducts(allProducts, 'water bottle');
+        expect(bottleRes.length).toBeGreaterThan(15);
+
+        const stoveRes = filterProducts(allProducts, 'gas stove');
+        expect(stoveRes.length).toBeGreaterThan(15);
+
+        const thermosRes = filterProducts(allProducts, 'thermos');
+        expect(thermosRes.length).toBeGreaterThan(15);
+
+        const frypanRes = filterProducts(allProducts, 'frypan');
+        expect(frypanRes.length).toBeGreaterThan(20);
+      });
+
+      it('should accurately resolve spec-based multi-term searches', () => {
+        const tawaRes = filterProducts(allProducts, '28cm dosa tawa');
+        expect(tawaRes.length).toBeGreaterThan(5);
+
+        const kettleRes = filterProducts(allProducts, '1.5l kettle');
+        expect(kettleRes.length).toBeGreaterThan(2);
+
+        const cooktopRes = filterProducts(allProducts, '4 burner cooktop');
+        expect(cooktopRes.length).toBeGreaterThan(4);
+
+        const mixerRes = filterProducts(allProducts, '750w mixer');
+        expect(mixerRes.length).toBeGreaterThan(4);
+      });
     });
   });
 

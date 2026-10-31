@@ -1,7 +1,39 @@
 import { Product, ProductWithOffer } from '../types';
 
 /**
- * Phonetic & domain-specific synonyms dictionary for Wonderchef kitchenware & appliances.
+ * Common multi-word phrase normalizations for kitchenware and appliances.
+ * Maps common search phrases to their canonical indexed tokens before word splitting.
+ */
+const PHRASE_NORMALIZATION = [
+  { pattern: /\bwater\s+bottle\b/gi, replacement: 'bottle flask' },
+  { pattern: /\bwater\s+purifier\b/gi, replacement: 'purifier filter' },
+  { pattern: /\bgas\s+stove\b/gi, replacement: 'cooktop stove burner' },
+  { pattern: /\bgas\s+hob\b/gi, replacement: 'hob cooktop' },
+  { pattern: /\bgas\s+lighter\b/gi, replacement: 'gas igniter' },
+  { pattern: /\bgas\s+igniter\b/gi, replacement: 'gas igniter' },
+  { pattern: /\bstainless\s+steel\b/gi, replacement: 'ss steel' },
+  { pattern: /\bfrying\s+pan\b/gi, replacement: 'frying pan panv' },
+  { pattern: /\bfry\s+pan\b/gi, replacement: 'frying pan panv' },
+  { pattern: /\bsauce\s+pan\b/gi, replacement: 'saucepan pan' },
+  { pattern: /\bgrill\s+pan\b/gi, replacement: 'grill pan' },
+  { pattern: /\bpop\s*up\s*toaster\b/gi, replacement: 'toaster pop up' },
+  { pattern: /\bsandwich\s*maker\b/gi, replacement: 'toaster grill griller' },
+  { pattern: /\bcold\s*press\s*slow\s*juicer\b/gi, replacement: 'cpsj juicer slow' },
+  { pattern: /\bcold\s*press(\s*juicer)?\b/gi, replacement: 'cpsj juicer cold press' },
+  { pattern: /\bslow\s*juicer\b/gi, replacement: 'cpsj juicer slow' },
+  { pattern: /\bpressure\s+cooker\b/gi, replacement: 'pressure cooker' },
+  { pattern: /\bhand\s+blender\b/gi, replacement: 'hand blender' },
+  { pattern: /\bmixer\s+grinder\b/gi, replacement: 'mixer grinder mg mixie' },
+  { pattern: /\bchopping\s+board\b/gi, replacement: 'chopping board' },
+  { pattern: /\broti\s+tawa\b/gi, replacement: 'roti tawa' },
+  { pattern: /\bdosa\s+tawa\b/gi, replacement: 'dosa tawa' },
+  { pattern: /\bcast\s+iron\b/gi, replacement: 'cast iron forza ferro' },
+  { pattern: /\btri\s*ply\b/gi, replacement: 'triply tri ply 3 ply' },
+  { pattern: /\bdie\s*cast\b/gi, replacement: 'diecast die cast' },
+];
+
+/**
+ * Phonetic & domain-specific symmetric synonyms dictionary for Wonderchef kitchenware & appliances.
  */
 const SYNONYMS_MAP: Record<string, string[]> = {
   // Air fryers
@@ -17,6 +49,7 @@ const SYNONYMS_MAP: Record<string, string[]> = {
   grinder: ['grindr', 'mixie', 'mixer', 'mixer grinder', 'mg'],
   mixer: ['mixie', 'grinder', 'mg', 'mixer grinder'],
   mg: ['mixer', 'grinder', 'mixer grinder', 'mixie'],
+  mixie: ['mixer', 'grinder', 'mg', 'mixer grinder'],
   sm: ['stand mixer', 'mixer'],
 
   // Cooktops, Stoves & Hobs
@@ -25,15 +58,24 @@ const SYNONYMS_MAP: Record<string, string[]> = {
   gas: ['cooktop', 'stove', 'gas stove', 'burner', 'hob', 'igniter'],
   hob: ['cooktop', 'stove', 'gas hob', 'burner', 'hob top'],
   induction: ['cooktop', 'stove', 'chulha', 'infrared', 'inducta'],
+  chulha: ['stove', 'cooktop', 'induction'],
 
   // Cookers
   cooker: ['pressure cooker', 'coker'],
+  coker: ['cooker', 'pressure cooker'],
 
-  // Cookware, Pans & Tawas
-  pan: ['panv', 'frying pan', 'frypan', 'sauce pan', 'grill pan', 'wok'],
+  // Cookware, Pans, Woks & Tawas
+  pan: ['panv', 'frying pan', 'frypan', 'sauce pan', 'grill pan', 'wok', 'kadai', 'kadhai'],
   panv: ['pan', 'frying pan', 'frypan'],
+  frypan: ['pan', 'frying pan', 'panv'],
+  wok: ['kadai', 'kadhai', 'pan', 'wok with lid'],
+  kadai: ['wok', 'pan', 'kadhai'],
+  kadhai: ['wok', 'pan', 'kadai'],
   tawa: ['tawaa', 'roti tawa', 'dosa tawa', 'flat tawa', 'pan'],
   casserole: ['casserol', 'pot', 'hot pot'],
+  casserol: ['casserole', 'pot'],
+  hotpot: ['casserole', 'pot'],
+  pot: ['casserole', 'hot pot'],
 
   // Blenders & Food Processors
   blender: ['nutri-blend', 'nutriblend', 'blendr', 'nutri blend', 'hand blender', 'juicer'],
@@ -43,21 +85,34 @@ const SYNONYMS_MAP: Record<string, string[]> = {
 
   // Chimneys & Purifiers
   chimney: ['hood', 'exhaust'],
+  hood: ['chimney', 'exhaust'],
+  exhaust: ['chimney', 'hood'],
   purifier: ['purefier', 'filter', 'water purifier', 'air purifier'],
+  filter: ['purifier', 'purefier'],
 
   // Bottles & Flasks
   flask: ['bottle', 'thermos', 'vacuum flask', 'bot'],
-  bottle: ['flask', 'sipper', 'water bottle', 'bot'],
-  bot: ['bottle', 'flask'],
+  bottle: ['flask', 'sipper', 'water bottle', 'bot', 'thermos'],
+  thermos: ['flask', 'bottle', 'vacuum flask', 'bot'],
+  bot: ['bottle', 'flask', 'thermos'],
+  sipper: ['bottle', 'flask'],
 
   // Choppers & Cutters
   chopper: ['cutter', 'dicer', 'chopping', 'chopping board'],
   chopping: ['chopper', 'cutter', 'board', 'chopping board'],
+  cutter: ['chopper', 'dicer'],
+  dicer: ['chopper', 'cutter'],
+  knife: ['chopper', 'knife combo', 'ambrosia'],
+
+  // Igniters & Lighters
+  igniter: ['lighter', 'gas igniter'],
+  lighter: ['igniter', 'gas igniter'],
 
   // Toasters & Grillers
   toaster: ['toster', 'pop-up toaster', 'pop up toaster', 'grill', 'griller', 'sandwich'],
   grill: ['griller', 'toaster', 'sandwich'],
   griller: ['grill', 'toaster', 'sandwich maker'],
+  sandwich: ['toaster', 'grill', 'griller'],
 
   // Burner & Ignition keywords
   burner: ['burners', 'cooktop', 'stove', 'b'],
@@ -67,16 +122,20 @@ const SYNONYMS_MAP: Record<string, string[]> = {
   manual: ['manual ignition'],
 
   // Materials & Specs
-  ss: ['stainless steel', 'steel'],
-  triply: ['tri ply', 'tri-ply', '3 ply', '3ply'],
+  ss: ['stainless steel', 'stainless', 'steel'],
+  stainless: ['ss', 'stainless steel', 'steel'],
+  steel: ['ss', 'stainless steel', 'stainless'],
+  triply: ['tri ply', 'tri-ply', '3 ply', '3ply', '3-ply'],
   diecast: ['die cast', 'die-cast'],
   castiron: ['cast iron', 'cast-iron', 'forza', 'ferro'],
+  forza: ['cast iron', 'cast-iron', 'forza'],
+  ferro: ['cast iron', 'enameled', 'ferro'],
 
   // Coffee & Juicing
   espresso: ['coffee', 'coffee maker', 'espresso machine'],
   coffee: ['espresso', 'coffee maker', 'brew'],
   juicer: ['cpsj', 'cold press', 'slow juicer', 'extractor'],
-  cpsj: ['cold press slow juicer', 'juicer'],
+  cpsj: ['cold press slow juicer', 'juicer', 'cold press', 'slow juicer'],
 };
 
 /**
@@ -117,12 +176,17 @@ export interface TokenizedQuery {
  * and handling brand words appropriately.
  */
 export function tokenizeQuery(rawQuery: string): TokenizedQuery {
-  const clean = rawQuery.trim().toLowerCase();
+  let clean = rawQuery.trim().toLowerCase();
   if (!clean) {
     return { rawTokens: [], expandedTokens: [], originalClean: '' };
   }
 
-  // Decompose compound alphanumeric patterns (e.g. "4burner" -> "4 burner", "750w" -> "750 w")
+  // 1. Apply multi-word phrase normalizations (e.g. "water bottle" -> "bottle flask")
+  for (const item of PHRASE_NORMALIZATION) {
+    clean = clean.replace(item.pattern, item.replacement);
+  }
+
+  // 2. Decompose compound alphanumeric patterns (e.g. "4burner" -> "4 burner", "750w" -> "750 w")
   const decomposed = clean
     .replace(/(\d+)\s*(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\b/gi, '$1 $2')
     .replace(/\b(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\s*(\d+)\b/gi, '$1 $2')
@@ -162,6 +226,26 @@ export function tokenizeQuery(rawQuery: string): TokenizedQuery {
 }
 
 /**
+ * Extract normalized word tokens from product text, decomposing compound patterns
+ * (e.g. 750W -> 750, w, 750w; 4B -> 4, b, 4b; 4-Jar -> 4, jar)
+ */
+export function extractNormalizedWords(text: string): string[] {
+  let lower = text.toLowerCase();
+  for (const item of PHRASE_NORMALIZATION) {
+    lower = lower.replace(item.pattern, item.replacement);
+  }
+
+  const decomposed = lower
+    .replace(/(\d+)\s*(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\b/gi, '$1 $2')
+    .replace(/\b(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\s*(\d+)\b/gi, '$1 $2')
+    .replace(/[-+/@&,._()]/g, ' ');
+
+  const words = decomposed.split(/\s+/).filter(Boolean);
+  const origWords = text.toLowerCase().replace(/[-+/@&,._()]/g, ' ').split(/\s+/).filter(Boolean);
+  return Array.from(new Set([...words, ...origWords]));
+}
+
+/**
  * Check if a token matches within normalized words or full text
  */
 function matchesTokenInText(textWords: string[], textFull: string, token: string): boolean {
@@ -189,22 +273,6 @@ function matchesTokenInText(textWords: string[], textFull: string, token: string
   }
 
   return false;
-}
-
-/**
- * Extract normalized word tokens from product text, decomposing compound patterns
- * (e.g. 750W -> 750, w, 750w; 4B -> 4, b, 4b; 4-Jar -> 4, jar)
- */
-export function extractNormalizedWords(text: string): string[] {
-  const decomposed = text
-    .toLowerCase()
-    .replace(/(\d+)\s*(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\b/gi, '$1 $2')
-    .replace(/\b(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\s*(\d+)\b/gi, '$1 $2')
-    .replace(/[-+/@&,._()]/g, ' ');
-
-  const words = decomposed.split(/\s+/).filter(Boolean);
-  const origWords = text.toLowerCase().replace(/[-+/@&,._()]/g, ' ').split(/\s+/).filter(Boolean);
-  return Array.from(new Set([...words, ...origWords]));
 }
 
 export interface ScoreResult {

@@ -28,25 +28,24 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
   const count = await db.products.count();
   const now = new Date().toISOString();
 
-  // If already seeded, check if images need backfilling
+  // If already seeded, check if branded images need updating
   if (count > 0) {
     const sample = await db.products.limit(5).toArray();
-    const hasImages = sample.some(p => p.images && p.images.length > 0);
-    if (hasImages) {
+    const hasLocalBrandedImages = sample.some(p => p.primaryImage && p.primaryImage.startsWith('/products/'));
+    if (hasLocalBrandedImages) {
       return count;
     }
-    // Backfill images from seedData into existing records
+    // Update existing records with the new branded images from seedData
     const seedMap = new Map((seedData as any[]).map(s => [String(s.sku).trim(), s]));
     await db.transaction('rw', db.products, async () => {
       const allDbProducts = await db.products.toArray();
       for (const p of allDbProducts) {
         const seedItem = seedMap.get(p.sku);
-        if (seedItem && seedItem.images && p.id) {
+        if (seedItem && p.id) {
           await db.products.update(p.id, {
-            images: seedItem.images,
+            images: seedItem.images || [],
             primaryImage: seedItem.primaryImage,
-            imageUrl: seedItem.imageUrl || seedItem.primaryImage,
-            productUrl: seedItem.productUrl,
+            productUrl: seedItem.productUrl || p.productUrl,
             updatedAt: now,
           });
         }
