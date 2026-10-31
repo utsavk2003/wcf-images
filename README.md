@@ -1,5 +1,7 @@
 # Wonderchef Assistant
 
+**Production URL**: [https://wcf-phi.vercel.app](https://wcf-phi.vercel.app)
+
 **Wonderchef Assistant** is an Android-first, offline-capable Progressive Web Application (PWA) tailored specifically for Wonderchef distributors. It provides sub-second product search across the entire Wonderchef catalogue, complete pricing visibility (including distributor internal costs), manual customer quotation generation, promotional offer management, and one-tap professional WhatsApp price response sharing.
 
 ---
