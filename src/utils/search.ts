@@ -1,118 +1,324 @@
 import { Product, ProductWithOffer } from '../types';
 
-// Common phonetic / variation dictionary for kitchen & appliance searches
+/**
+ * Phonetic & domain-specific synonyms dictionary for Wonderchef kitchenware & appliances.
+ */
 const SYNONYMS_MAP: Record<string, string[]> = {
-  fryer: ['frier', 'airfryer', 'air fryer'],
-  frier: ['fryer', 'airfryer', 'air fryer'],
-  airfryer: ['fryer', 'air fryer', 'air-fryer'],
+  // Air fryers
+  fryer: ['frier', 'airfryer', 'air fryer', 'air-fryer', 'af'],
+  frier: ['fryer', 'airfryer', 'air fryer', 'af'],
+  airfryer: ['fryer', 'air fryer', 'air-fryer', 'frier', 'af'],
+  af: ['air fryer', 'airfryer', 'fryer'],
+
+  // Kettles
   kettle: ['ketle', 'ketel', 'electric kettle'],
+
+  // Mixers & Grinders
   grinder: ['grindr', 'mixie', 'mixer', 'mixer grinder', 'mg'],
-  mixer: ['mixie', 'grinder', 'mg'],
-  cooktop: ['induction', 'infrared', 'stove'],
-  induction: ['cooktop', 'stove', 'chulha'],
+  mixer: ['mixie', 'grinder', 'mg', 'mixer grinder'],
+  mg: ['mixer', 'grinder', 'mixer grinder', 'mixie'],
+  sm: ['stand mixer', 'mixer'],
+
+  // Cooktops, Stoves & Hobs
+  cooktop: ['induction', 'infrared', 'stove', 'gas stove', 'burner', 'burners', 'hob', 'cook top', 'cook-top'],
+  stove: ['cooktop', 'induction', 'gas stove', 'burner', 'cook top', 'hob'],
+  gas: ['cooktop', 'stove', 'gas stove', 'burner', 'hob', 'igniter'],
+  hob: ['cooktop', 'stove', 'gas hob', 'burner', 'hob top'],
+  induction: ['cooktop', 'stove', 'chulha', 'infrared', 'inducta'],
+
+  // Cookers
   cooker: ['pressure cooker', 'coker'],
-  pan: ['panv', 'frying pan', 'frypan'],
+
+  // Cookware, Pans & Tawas
+  pan: ['panv', 'frying pan', 'frypan', 'sauce pan', 'grill pan', 'wok'],
   panv: ['pan', 'frying pan', 'frypan'],
-  tawa: ['tawaa', 'roti tawa', 'dosa tawa'],
-  purifier: ['purefier', 'filter', 'water purifier', 'air purifier'],
-  blender: ['nutri-blend', 'nutriblend', 'blendr'],
-  nutriblend: ['blender', 'nutri-blend'],
+  tawa: ['tawaa', 'roti tawa', 'dosa tawa', 'flat tawa', 'pan'],
+  casserole: ['casserol', 'pot', 'hot pot'],
+
+  // Blenders & Food Processors
+  blender: ['nutri-blend', 'nutriblend', 'blendr', 'nutri blend', 'hand blender', 'juicer'],
+  nutriblend: ['blender', 'nutri-blend', 'nutri blend', 'nb'],
+  nb: ['nutri-blend', 'nutriblend', 'blender'],
+  fp: ['food processor', 'processor'],
+
+  // Chimneys & Purifiers
   chimney: ['hood', 'exhaust'],
-  flask: ['bottle', 'thermos', 'vacuum flask'],
-  bottle: ['flask', 'sipper'],
-  chopper: ['cutter', 'dicer'],
-  toaster: ['toster', 'pop-up toaster', 'grill'],
+  purifier: ['purefier', 'filter', 'water purifier', 'air purifier'],
+
+  // Bottles & Flasks
+  flask: ['bottle', 'thermos', 'vacuum flask', 'bot'],
+  bottle: ['flask', 'sipper', 'water bottle', 'bot'],
+  bot: ['bottle', 'flask'],
+
+  // Choppers & Cutters
+  chopper: ['cutter', 'dicer', 'chopping', 'chopping board'],
+  chopping: ['chopper', 'cutter', 'board', 'chopping board'],
+
+  // Toasters & Grillers
+  toaster: ['toster', 'pop-up toaster', 'pop up toaster', 'grill', 'griller', 'sandwich'],
+  grill: ['griller', 'toaster', 'sandwich'],
+  griller: ['grill', 'toaster', 'sandwich maker'],
+
+  // Burner & Ignition keywords
+  burner: ['burners', 'cooktop', 'stove', 'b'],
+  burners: ['burner', 'cooktop', 'stove', 'b'],
+  b: ['burner', 'burners'],
+  auto: ['automatic', 'auto ignition'],
+  manual: ['manual ignition'],
+
+  // Materials & Specs
+  ss: ['stainless steel', 'steel'],
+  triply: ['tri ply', 'tri-ply', '3 ply', '3ply'],
+  diecast: ['die cast', 'die-cast'],
+  castiron: ['cast iron', 'cast-iron', 'forza', 'ferro'],
+
+  // Coffee & Juicing
+  espresso: ['coffee', 'coffee maker', 'espresso machine'],
+  coffee: ['espresso', 'coffee maker', 'brew'],
+  juicer: ['cpsj', 'cold press', 'slow juicer', 'extractor'],
+  cpsj: ['cold press slow juicer', 'juicer'],
 };
 
 /**
- * Expands query tokens with common variations and synonyms
+ * Fast Levenshtein distance calculation for typo tolerance
  */
-function expandTokens(tokens: string[]): string[][] {
-  return tokens.map(token => {
-    const list = [token];
-    if (SYNONYMS_MAP[token]) {
-      list.push(...SYNONYMS_MAP[token]);
+export function levenshteinDistance(a: string, b: string): number {
+  const an = a ? a.length : 0;
+  const bn = b ? b.length : 0;
+  if (an === 0) return bn;
+  if (bn === 0) return an;
+  const matrix: number[][] = [];
+  for (let i = 0; i <= bn; i++) matrix[i] = [i];
+  for (let j = 0; j <= an; j++) matrix[0][j] = j;
+  for (let i = 1; i <= bn; i++) {
+    for (let j = 1; j <= an; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        );
+      }
     }
-    // Also check if token is plural / singular
-    if (token.endsWith('s') && token.length > 3) {
-      list.push(token.slice(0, -1));
-    } else if (token.length > 3) {
-      list.push(token + 's');
+  }
+  return matrix[bn][an];
+}
+
+export interface TokenizedQuery {
+  rawTokens: string[];
+  expandedTokens: string[][];
+  originalClean: string;
+}
+
+/**
+ * Tokenize and normalize query strings, decomposing compound patterns (e.g. 4burner -> 4 burner)
+ * and handling brand words appropriately.
+ */
+export function tokenizeQuery(rawQuery: string): TokenizedQuery {
+  const clean = rawQuery.trim().toLowerCase();
+  if (!clean) {
+    return { rawTokens: [], expandedTokens: [], originalClean: '' };
+  }
+
+  // Decompose compound alphanumeric patterns (e.g. "4burner" -> "4 burner", "750w" -> "750 w")
+  const decomposed = clean
+    .replace(/(\d+)\s*(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\b/gi, '$1 $2')
+    .replace(/\b(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\s*(\d+)\b/gi, '$1 $2')
+    .replace(/[-+/@&,._()]/g, ' ');
+
+  const words = decomposed.split(/\s+/).filter(w => w.length > 0);
+
+  // If query contains "wonderchef" alongside other keywords (e.g. "wonderchef galaxy"),
+  // treat "wonderchef" as brand context so it doesn't disqualify products whose titles omit the brand.
+  const isMultiWord = words.length > 1;
+  const filteredWords = isMultiWord ? words.filter(w => w !== 'wonderchef') : words;
+  const effectiveWords = filteredWords.length > 0 ? filteredWords : words;
+
+  const expandedTokens = effectiveWords.map(word => {
+    const list = new Set<string>([word]);
+    if (SYNONYMS_MAP[word]) {
+      SYNONYMS_MAP[word].forEach(s => list.add(s));
     }
-    return list;
+    // Plural / singular variations
+    if (word.endsWith('s') && word.length > 3) {
+      list.add(word.slice(0, -1));
+    } else if (word.length > 3) {
+      list.add(word + 's');
+    }
+    // Number + unit variations (e.g. 750w -> 750)
+    if (/^\d+w$/.test(word)) {
+      list.add(word.replace('w', ''));
+    }
+    return Array.from(list);
   });
+
+  return {
+    rawTokens: effectiveWords,
+    expandedTokens,
+    originalClean: clean,
+  };
+}
+
+/**
+ * Check if a token matches within normalized words or full text
+ */
+function matchesTokenInText(textWords: string[], textFull: string, token: string): boolean {
+  // Single-character tokens or 1-2 digit numbers must match as standalone word in textWords
+  // (Prevents matching single letters like 'b' inside 'board' or 'ambrosia', or single digits inside SKU)
+  if (token.length <= 1 || /^\d{1,2}$/.test(token)) {
+    return textWords.includes(token);
+  }
+
+  // Exact substring in full text
+  if (textFull.includes(token)) {
+    return true;
+  }
+
+  // Fuzzy match against individual words in text (for tokens >= 4 chars)
+  if (token.length >= 4) {
+    const maxDist = token.length <= 5 ? 1 : 2;
+    for (const w of textWords) {
+      if (Math.abs(w.length - token.length) <= maxDist) {
+        if (levenshteinDistance(w, token) <= maxDist) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Extract normalized word tokens from product text, decomposing compound patterns
+ * (e.g. 750W -> 750, w, 750w; 4B -> 4, b, 4b; 4-Jar -> 4, jar)
+ */
+export function extractNormalizedWords(text: string): string[] {
+  const decomposed = text
+    .toLowerCase()
+    .replace(/(\d+)\s*(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\b/gi, '$1 $2')
+    .replace(/\b(burner|burners|b|jar|jars|j|watt|w|l|ltr|litre|litres|kg|cm|mm|bar)\s*(\d+)\b/gi, '$1 $2')
+    .replace(/[-+/@&,._()]/g, ' ');
+
+  const words = decomposed.split(/\s+/).filter(Boolean);
+  const origWords = text.toLowerCase().replace(/[-+/@&,._()]/g, ' ').split(/\s+/).filter(Boolean);
+  return Array.from(new Set([...words, ...origWords]));
+}
+
+export interface ScoreResult {
+  score: number;
+  isFullMatch: boolean;
 }
 
 /**
  * Calculate match score for a product given search query
  */
-export function scoreProduct(product: Product, rawQuery: string, expandedTokensGroup: string[][]): number {
-  const cleanQuery = rawQuery.trim().toLowerCase();
-  if (!cleanQuery) return 0;
+export function scoreProductDetails(product: Product, queryInfo: TokenizedQuery): ScoreResult {
+  const { rawTokens, expandedTokens, originalClean } = queryInfo;
+  if (rawTokens.length === 0) return { score: 0, isFullMatch: false };
 
   const sku = product.sku.toLowerCase();
   const name = product.name.toLowerCase();
   const category = (product.category || '').toLowerCase();
-  const cleanSkuQuery = cleanQuery.replace(/\s+/g, '');
+
+  const cleanSkuOnly = originalClean.replace(/[^a-z0-9]/gi, '');
 
   // 1. Exact SKU match (highest priority)
-  if (sku === cleanSkuQuery) {
-    return 100000;
+  if (sku === cleanSkuOnly) {
+    return { score: 100000, isFullMatch: true };
   }
 
-  // 2. SKU starts with query
-  if (sku.startsWith(cleanSkuQuery)) {
-    return 50000 + (cleanSkuQuery.length / sku.length) * 1000;
+  // 2. SKU starts with query (at least 3 characters)
+  if (cleanSkuOnly.length >= 3 && sku.startsWith(cleanSkuOnly)) {
+    return { score: 50000 + (cleanSkuOnly.length / sku.length) * 1000, isFullMatch: true };
   }
 
-  // 3. SKU contains query
-  if (sku.includes(cleanSkuQuery)) {
-    return 30000;
+  // 3. SKU contains query (at least 4 characters to prevent 1-digit false positives)
+  if (cleanSkuOnly.length >= 4 && sku.includes(cleanSkuOnly)) {
+    return { score: 30000, isFullMatch: true };
   }
 
   // 4. Exact product name full match
-  if (name === cleanQuery) {
-    return 20000;
+  if (name === originalClean) {
+    return { score: 20000, isFullMatch: true };
   }
 
-  // 5. Product name starts with full query
-  if (name.startsWith(cleanQuery)) {
-    return 15000;
+  // 5. Product name starts with query
+  if (name.startsWith(originalClean)) {
+    return { score: 15000, isFullMatch: true };
   }
 
   // 6. Product name contains exact query phrase
-  if (name.includes(cleanQuery)) {
-    return 10000;
+  if (name.includes(originalClean)) {
+    return { score: 12000, isFullMatch: true };
   }
 
-  // 7. Token matching across name, category, and SKU
-  let score = 0;
-  const targetText = `${sku} ${name} ${category}`;
+  // Token matching across name and category with decomposed words
+  const nameWords = extractNormalizedWords(name);
+  const catWords = extractNormalizedWords(category);
 
   let matchedTokensCount = 0;
-  for (const tokenGroup of expandedTokensGroup) {
-    const hasMatch = tokenGroup.some(t => {
-      return targetText.includes(t);
-    });
+  let nameMatchesCount = 0;
+  let score = 0;
 
-    if (hasMatch) {
+  for (const tokenGroup of expandedTokens) {
+    let groupMatched = false;
+    for (const t of tokenGroup) {
+      if (matchesTokenInText(nameWords, name, t)) {
+        groupMatched = true;
+        nameMatchesCount++;
+        score += 1500;
+        break;
+      }
+      if (matchesTokenInText(catWords, category, t)) {
+        groupMatched = true;
+        score += 800;
+        break;
+      }
+    }
+    if (groupMatched) {
       matchedTokensCount++;
-      score += 1000;
     }
   }
 
-  // Strict requirement: All tokens of the user's query must match somewhere in the product!
-  if (matchedTokensCount === expandedTokensGroup.length) {
-    score += 5000; // Bonus for complete match
-    return score;
+  const isFullMatch = matchedTokensCount === expandedTokens.length;
+
+  if (isFullMatch) {
+    score += 5000;
+    // Extra bonus if all tokens matched directly inside the product name
+    if (nameMatchesCount === expandedTokens.length) {
+      score += 3000;
+    }
+    // Brand bonus if user searched "wonderchef"
+    if (originalClean.includes('wonderchef') && name.includes('wonderchef')) {
+      score += 500;
+    }
+    return { score, isFullMatch: true };
   }
 
-  // For multi-word queries, do not return false-positives matching only 1 of 2+ words
-  return 0;
+  // Partial match: for >= 3 tokens, matching all-but-one
+  if (expandedTokens.length >= 3 && matchedTokensCount >= expandedTokens.length - 1 && matchedTokensCount >= 2) {
+    return { score: score + 1000, isFullMatch: false };
+  }
+
+  return { score: 0, isFullMatch: false };
 }
 
 /**
- * Filter and sort products ultra-fast
+ * Compatible wrapper for scoreProduct
+ */
+export function scoreProduct(product: Product, rawQuery: string, expandedTokensGroup?: string[][]): number {
+  const queryInfo = tokenizeQuery(rawQuery);
+  if (expandedTokensGroup && expandedTokensGroup.length > 0) {
+    queryInfo.expandedTokens = expandedTokensGroup;
+  }
+  return scoreProductDetails(product, queryInfo).score;
+}
+
+/**
+ * Filter and sort products ultra-fast with smart tokenization, typo tolerance, and category awareness
  */
 export function filterProducts<T extends Product | ProductWithOffer>(
   products: T[],
@@ -122,7 +328,7 @@ export function filterProducts<T extends Product | ProductWithOffer>(
 ): T[] {
   let list = products;
 
-  // 1. Apply category filter if provided
+  // 1. Apply category filter if provided and not 'All'
   if (categoryFilter && categoryFilter !== 'All') {
     const catLower = categoryFilter.toLowerCase();
     list = list.filter(p => (p.category || '').toLowerCase() === catLower);
@@ -130,29 +336,34 @@ export function filterProducts<T extends Product | ProductWithOffer>(
 
   const cleanQuery = query.trim();
   if (!cleanQuery) {
-    // If no search query, apply standard sorting
     return sortProducts(list, sortBy);
   }
 
-  const rawTokens = cleanQuery.toLowerCase().split(/\s+/).filter(t => t.length > 0);
-  const expandedTokensGroup = expandTokens(rawTokens);
+  const queryInfo = tokenizeQuery(cleanQuery);
+  if (!queryInfo.originalClean) {
+    return sortProducts(list, sortBy);
+  }
 
   // Score each product
-  const scored: Array<{ item: T; score: number }> = [];
+  const scored: Array<{ item: T; score: number; isFullMatch: boolean }> = [];
 
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
-    const score = scoreProduct(p, cleanQuery, expandedTokensGroup);
+    const { score, isFullMatch } = scoreProductDetails(p, queryInfo);
     if (score > 0) {
-      scored.push({ item: p, score });
+      scored.push({ item: p, score, isFullMatch });
     }
   }
 
+  // Prioritize full matches if any exist
+  const fullMatches = scored.filter(s => s.isFullMatch);
+  const targetList = fullMatches.length > 0 ? fullMatches : scored;
+
   if (sortBy === 'relevance') {
-    scored.sort((a, b) => b.score - a.score);
-    return scored.map(s => s.item);
+    targetList.sort((a, b) => b.score - a.score);
+    return targetList.map(s => s.item);
   } else {
-    const filteredList = scored.map(s => s.item);
+    const filteredList = targetList.map(s => s.item);
     return sortProducts(filteredList, sortBy);
   }
 }

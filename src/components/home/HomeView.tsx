@@ -40,10 +40,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const { totalCount, totalAmount, setIsCartOpen } = useSelection();
 
-  // Instant home search preview
-  const searchResults = searchQuery.trim()
-    ? filterProducts(products, searchQuery).slice(0, 8)
-    : [];
+  // Instant home search: full search results without artificial truncation
+  const allSearchResults = React.useMemo(() => {
+    return searchQuery.trim() ? filterProducts(products, searchQuery) : [];
+  }, [products, searchQuery]);
+
+  const searchResults = React.useMemo(() => {
+    return allSearchResults.slice(0, 20);
+  }, [allSearchResults]);
 
   const handleSearchSubmit = (queryToRun: string) => {
     const q = queryToRun.trim();
@@ -104,14 +108,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Instant Matches ({searchResults.length})
+                Matches ({allSearchResults.length})
               </h3>
-              {searchResults.length > 0 && (
+              {allSearchResults.length > 0 && (
                 <button
                   onClick={() => handleSearchSubmit(searchQuery)}
                   className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1"
                 >
-                  <span>View all in Catalogue</span>
+                  <span>View all {allSearchResults.length} in Catalogue</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -123,14 +127,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <p className="text-xs text-slate-400 mt-1">Check SKU or spelling variations</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-2.5">
-                {searchResults.map(p => (
-                  <ProductCard
-                    key={p.sku}
-                    product={p}
-                    onSelect={onSelectProduct}
-                  />
-                ))}
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 gap-2.5">
+                  {searchResults.map(p => (
+                    <ProductCard
+                      key={p.sku}
+                      product={p}
+                      onSelect={onSelectProduct}
+                    />
+                  ))}
+                </div>
+
+                {allSearchResults.length > searchResults.length && (
+                  <button
+                    onClick={() => handleSearchSubmit(searchQuery)}
+                    className="w-full py-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-rose-700 shadow-2xs active:scale-98 transition flex items-center justify-center gap-1.5"
+                  >
+                    <span>View all {allSearchResults.length} matches in Catalogue</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             )}
           </div>

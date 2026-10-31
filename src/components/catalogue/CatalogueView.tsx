@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Search, ArrowUpDown, X } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Search, ArrowUpDown, X, Sparkles } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { filterProducts } from '../../utils/search';
 import { ProductCard } from './ProductCard';
@@ -20,7 +20,22 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
   const [searchQuery, setSearchQuery] = useState(initialQuery || '');
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
   const [sortBy, setSortBy] = useState<'relevance' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('relevance');
-  const [visibleCount, setVisibleCount] = useState<number>(30);
+  const [visibleCount, setVisibleCount] = useState<number>(50);
+
+  // Synchronize state if parent navigation triggers update props
+  useEffect(() => {
+    if (initialQuery !== undefined) {
+      setSearchQuery(initialQuery);
+      setVisibleCount(50);
+    }
+  }, [initialQuery]);
+
+  useEffect(() => {
+    if (initialCategory !== undefined) {
+      setSelectedCategory(initialCategory);
+      setVisibleCount(50);
+    }
+  }, [initialCategory]);
 
   // Extract categories dynamically from current products
   const categories = useMemo(() => {
@@ -31,10 +46,26 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
     return ['All', ...Array.from(set).sort()];
   }, [products]);
 
-  // Filtered and sorted products
+  // Filtered and sorted products across ALL categories (to detect if matches exist elsewhere)
+  const allCategoryMatches = useMemo(() => {
+    return filterProducts(products, searchQuery, 'All', sortBy);
+  }, [products, searchQuery, sortBy]);
+
+  // Filtered and sorted products for currently selected category
   const filteredProducts = useMemo(() => {
     return filterProducts(products, searchQuery, selectedCategory, sortBy);
   }, [products, searchQuery, selectedCategory, sortBy]);
+
+  // Dynamic match counts per category when search is active
+  const categoryMatchCounts = useMemo(() => {
+    if (!searchQuery.trim()) return null;
+    const counts: Record<string, number> = { All: allCategoryMatches.length };
+    for (const p of allCategoryMatches) {
+      const cat = p.category || 'Uncategorized';
+      counts[cat] = (counts[cat] || 0) + 1;
+    }
+    return counts;
+  }, [searchQuery, allCategoryMatches]);
 
   const displayedProducts = filteredProducts.slice(0, visibleCount);
 
@@ -48,7 +79,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
           value={searchQuery}
           onChange={e => {
             setSearchQuery(e.target.value);
-            setVisibleCount(30);
+            setVisibleCount(50);
           }}
           placeholder="Filter by name, SKU, air fryer, kettle..."
           className="w-full pl-10 pr-10 py-2.5 bg-white text-slate-900 rounded-xl border border-slate-200 text-sm font-semibold shadow-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
@@ -63,28 +94,67 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
         )}
       </div>
 
-      {/* Category Pills Slider */}
+      {/* Category Pills Slider with live match counts */}
       <div className="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar text-xs">
         {categories.map(cat => {
           const isSelected = selectedCategory === cat;
+          const count = categoryMatchCounts ? (categoryMatchCounts[cat] || 0) : null;
+          const isZeroMatch = count === 0 && !isSelected;
+
           return (
             <button
               key={cat}
               onClick={() => {
                 setSelectedCategory(cat);
-                setVisibleCount(30);
+                setVisibleCount(50);
               }}
-              className={`flex-shrink-0 px-3.5 py-1.5 rounded-full font-semibold transition shadow-2xs ${
+              className={`flex-shrink-0 px-3 py-1.5 rounded-full font-semibold transition shadow-2xs flex items-center gap-1.5 ${
                 isSelected
                   ? 'bg-rose-600 text-white shadow-rose-200'
+                  : isZeroMatch
+                  ? 'bg-slate-50 border border-slate-200 text-slate-400 hover:bg-slate-100 opacity-60'
                   : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              {cat}
+              <span>{cat}</span>
+              {count !== null && (
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                    isSelected
+                      ? 'bg-white/20 text-white'
+                      : isZeroMatch
+                      ? 'bg-slate-200 text-slate-400'
+                      : 'bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  {count}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+
+      {/* Cross-Category Discovery Prompt if results exist in other categories */}
+      {selectedCategory !== 'All' && searchQuery.trim() && allCategoryMatches.length > filteredProducts.length && (
+        <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-3 flex items-center justify-between text-xs text-amber-950 shadow-2xs animate-fade-in">
+          <div className="flex-1 pr-2">
+            <span className="font-medium">
+              Showing <strong>{filteredProducts.length}</strong> in {selectedCategory}.
+            </span>
+            <span className="text-amber-800 block sm:inline sm:ml-1">
+              ({allCategoryMatches.length - filteredProducts.length} more in other categories)
+            </span>
+          </div>
+          <button
+            onClick={() => setSelectedCategory('All')}
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-2xs transition active:scale-95 flex items-center gap-1"
+          >
+            <Sparkles className="w-3 h-3 text-amber-300" />
+            <span>Show All ({allCategoryMatches.length})</span>
+          </button>
+        </div>
+      )}
 
       {/* Results Header: Count & Sorting */}
       <div className="flex items-center justify-between text-xs text-slate-500 font-medium px-1">
@@ -112,21 +182,40 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
 
       {/* Product List */}
       {filteredProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 space-y-2 mt-4">
-          <p className="text-sm font-semibold text-slate-800">No matching products found</p>
-          <p className="text-xs text-slate-400">
-            Try adjusting your search terms or selecting a different category.
-          </p>
-          {(searchQuery || selectedCategory !== 'All') && (
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('All');
-              }}
-              className="mt-2 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs hover:bg-rose-100"
-            >
-              Reset Filters
-            </button>
+        <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 space-y-3 mt-4">
+          {searchQuery.trim() && allCategoryMatches.length > 0 ? (
+            <>
+              <p className="text-sm font-bold text-slate-800">
+                No "{searchQuery}" products found in <span className="text-rose-600">{selectedCategory}</span>
+              </p>
+              <p className="text-xs text-slate-500">
+                However, <strong>{allCategoryMatches.length}</strong> matching products are available in other categories!
+              </p>
+              <button
+                onClick={() => setSelectedCategory('All')}
+                className="mt-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition"
+              >
+                View All {allCategoryMatches.length} Products
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-slate-800">No matching products found</p>
+              <p className="text-xs text-slate-400">
+                Try adjusting your search terms or selecting a different category.
+              </p>
+              {(searchQuery || selectedCategory !== 'All') && (
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('All');
+                  }}
+                  className="mt-2 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs hover:bg-rose-100"
+                >
+                  Reset Filters
+                </button>
+              )}
+            </>
           )}
         </div>
       ) : (

@@ -170,6 +170,82 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       expect(electrical.length).toBe(1);
       expect(electrical[0].category).toBe('Electrical Appliances');
     });
+
+    // -----------------------------------------------------------------------
+    // Real Catalog Galaxy Search Suite (Verifying all 10 Galaxy products)
+    // -----------------------------------------------------------------------
+    describe('Galaxy Search Suite & Query Robustness across 401 Products', () => {
+      const allProducts: Product[] = JSON.parse(fs.readFileSync('src/data/seedProducts.json', 'utf8'));
+
+      it('should find ALL 10 Galaxy products when searching "galaxy"', () => {
+        const results = filterProducts(allProducts, 'galaxy');
+        expect(results.length).toBe(10);
+        const skus = results.map(r => r.sku);
+        expect(skus).toContain('80001761');
+        expect(skus).toContain('63154968');
+        expect(skus).toContain('63155164');
+        expect(skus).toContain('63154966');
+        expect(skus).toContain('63154967');
+        expect(skus).toContain('63154818');
+        expect(skus).toContain('63154867');
+        expect(skus).toContain('63154820');
+        expect(skus).toContain('63154813');
+        expect(skus).toContain('63154812');
+      });
+
+      it('should find ALL 10 Galaxy products when searching "wonderchef galaxy"', () => {
+        const results = filterProducts(allProducts, 'wonderchef galaxy');
+        expect(results.length).toBe(10);
+      });
+
+      it('should find all 10 Galaxy products even with a typo "galxy"', () => {
+        const results = filterProducts(allProducts, 'galxy');
+        expect(results.length).toBe(10);
+      });
+
+      it('should find the 2 4-burner Galaxy cooktops for "galaxy 4 burner" and "galaxy 4burner"', () => {
+        const res1 = filterProducts(allProducts, 'galaxy 4 burner');
+        expect(res1.length).toBe(2);
+        expect(res1.map(r => r.sku).sort()).toEqual(['63154968', '63155164'].sort());
+
+        const res2 = filterProducts(allProducts, 'galaxy 4burner');
+        expect(res2.length).toBe(2);
+        expect(res2.map(r => r.sku).sort()).toEqual(['63154968', '63155164'].sort());
+      });
+
+      it('should find the 2 2-burner Galaxy cooktops for "galaxy 2 burner"', () => {
+        const results = filterProducts(allProducts, 'galaxy 2 burner');
+        expect(results.length).toBe(2);
+        expect(results.map(r => r.sku).sort()).toEqual(['63154812', '63154966'].sort());
+      });
+
+      it('should find the 2 3-burner Galaxy cooktops for "galaxy 3 burner"', () => {
+        const results = filterProducts(allProducts, 'galaxy 3 burner');
+        expect(results.length).toBe(2);
+        expect(results.map(r => r.sku).sort()).toEqual(['63154813', '63154967'].sort());
+      });
+
+      it('should find the 3 750W Galaxy products for "galaxy 750w" and "galaxy 750 w"', () => {
+        const res1 = filterProducts(allProducts, 'galaxy 750w');
+        expect(res1.length).toBe(3);
+        const res2 = filterProducts(allProducts, 'galaxy 750 w');
+        expect(res2.length).toBe(3);
+      });
+
+      it('should find all 4 Galaxy mixer grinders for "galaxy mixer" and "galaxy mg"', () => {
+        const res1 = filterProducts(allProducts, 'galaxy mixer');
+        expect(res1.length).toBe(4);
+        const res2 = filterProducts(allProducts, 'galaxy mg');
+        expect(res2.length).toBe(4);
+      });
+
+      it('should find all 6 Galaxy cooktops for "galaxy cooktop" and "galaxy stove"', () => {
+        const res1 = filterProducts(allProducts, 'galaxy cooktop');
+        expect(res1.length).toBe(6);
+        const res2 = filterProducts(allProducts, 'galaxy stove');
+        expect(res2.length).toBe(6);
+      });
+    });
   });
 
   // =========================================================================
