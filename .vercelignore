@@ -1,0 +1,6 @@
+node_modules
+product_images
+scripts
+.git
+.gemini
+*.log
