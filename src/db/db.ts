@@ -26,11 +26,35 @@ export const db = new WonderchefDatabase();
  */
 export async function seedInitialDataIfNeeded(): Promise<number> {
   const count = await db.products.count();
+  const now = new Date().toISOString();
+
+  // If already seeded, check if images need backfilling
   if (count > 0) {
+    const sample = await db.products.limit(5).toArray();
+    const hasImages = sample.some(p => p.images && p.images.length > 0);
+    if (hasImages) {
+      return count;
+    }
+    // Backfill images from seedData into existing records
+    const seedMap = new Map((seedData as any[]).map(s => [String(s.sku).trim(), s]));
+    await db.transaction('rw', db.products, async () => {
+      const allDbProducts = await db.products.toArray();
+      for (const p of allDbProducts) {
+        const seedItem = seedMap.get(p.sku);
+        if (seedItem && seedItem.images && p.id) {
+          await db.products.update(p.id, {
+            images: seedItem.images,
+            primaryImage: seedItem.primaryImage,
+            imageUrl: seedItem.imageUrl || seedItem.primaryImage,
+            productUrl: seedItem.productUrl,
+            updatedAt: now,
+          });
+        }
+      }
+    });
     return count;
   }
 
-  const now = new Date().toISOString();
   const seedProducts: Product[] = (seedData as any[]).map((item, idx) => {
     const sku = String(item.sku).trim();
     const name = String(item.name).trim();
@@ -48,6 +72,9 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
       unit: item.unit || 'PCS',
       remarks: item.remarks || null,
       searchTerms: generateSearchTerms({ sku, name, category }),
+      images: item.images || [],
+      primaryImage: item.primaryImage || (item.images && item.images[0]) || '',
+      productUrl: item.productUrl || '',
       createdAt: now,
       updatedAt: now,
     };
@@ -96,6 +123,9 @@ export async function importProductsToDb(
             unit: item.unit,
             remarks: item.remarks,
             searchTerms: generateSearchTerms(item),
+            images: item.images ?? existing.images,
+            primaryImage: item.primaryImage ?? existing.primaryImage,
+            productUrl: item.productUrl ?? existing.productUrl,
             updatedAt: now,
           });
           updatedCount++;

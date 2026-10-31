@@ -32,6 +32,17 @@ const COLUMN_ALIASES: Record<string, string> = {
   uom: 'unit',
   remarks: 'remarks',
   remark: 'remarks',
+  image1: 'primaryImage',
+  'image 1': 'primaryImage',
+  image: 'primaryImage',
+  images: 'images',
+  allimages: 'images',
+  'all images': 'images',
+  'all_images_list': 'images',
+  url: 'productUrl',
+  producturl: 'productUrl',
+  'product url': 'productUrl',
+  'product_page_url': 'productUrl',
 };
 
 /**
@@ -136,6 +147,15 @@ export function parseExcelWorkbook(data: ArrayBuffer | Uint8Array): ParsedExcelD
     const remarks = rowObj['remarks'] ? String(rowObj['remarks']).trim() : null;
     const sno = parseNumber(rowObj['sno']) ?? (parsedProducts.length + 1);
 
+    const primaryImage = rowObj['primaryImage'] ? String(rowObj['primaryImage']).trim() : undefined;
+    let images: string[] | undefined = undefined;
+    if (rowObj['images']) {
+      images = String(rowObj['images']).split(/[;\n]/).map(s => s.trim()).filter(Boolean);
+    } else if (primaryImage) {
+      images = [primaryImage];
+    }
+    const productUrl = rowObj['productUrl'] ? String(rowObj['productUrl']).trim() : undefined;
+
     const product: Product = {
       sno,
       sku,
@@ -148,6 +168,9 @@ export function parseExcelWorkbook(data: ArrayBuffer | Uint8Array): ParsedExcelD
       unit,
       remarks,
       searchTerms: generateSearchTerms({ sku, name, category }),
+      images: images || [],
+      primaryImage: primaryImage || (images && images[0]) || '',
+      productUrl: productUrl || '',
       createdAt: now,
       updatedAt: now,
     };
@@ -175,18 +198,28 @@ export function parseExcelWorkbook(data: ArrayBuffer | Uint8Array): ParsedExcelD
  * Export products to an Excel (.xlsx) file and trigger download
  */
 export function exportProductsToExcel(products: Product[], filename = 'Wonderchef_Catalogue.xlsx') {
-  const rows = products.map((p, index) => ({
-    Sno: p.sno ?? (index + 1),
-    SKU: p.sku,
-    Product: p.name,
-    Category: p.category,
-    MOP: p.mop ?? '',
-    MRP: p.mrp ?? '',
-    DistributorAmount: p.distributorAmount ?? '',
-    MemberAmount: p.memberAmount ?? '',
-    Unit: p.unit ?? 'PCS',
-    Remarks: p.remarks ?? '',
-  }));
+  const rows = products.map((p, index) => {
+    const imgs = p.images || (p.primaryImage ? [p.primaryImage] : []);
+    return {
+      Sno: p.sno ?? (index + 1),
+      SKU: p.sku,
+      Product: p.name,
+      Category: p.category,
+      MOP: p.mop ?? '',
+      MRP: p.mrp ?? '',
+      DistributorAmount: p.distributorAmount ?? '',
+      MemberAmount: p.memberAmount ?? '',
+      Unit: p.unit ?? 'PCS',
+      Remarks: p.remarks ?? '',
+      Total_Images_Count: imgs.length,
+      Image_1: imgs[0] || '',
+      Image_2: imgs[1] || '',
+      Image_3: imgs[2] || '',
+      Image_4: imgs[3] || '',
+      All_Images_List: imgs.join(' ; '),
+      Product_Page_URL: p.productUrl || '',
+    };
+  });
 
   const worksheet = XLSX.utils.json_to_sheet(rows);
   const workbook = XLSX.utils.book_new();

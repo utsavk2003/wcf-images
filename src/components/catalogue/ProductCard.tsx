@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tag, Lock, Plus, Check, ChevronRight } from 'lucide-react';
+import { Tag, Lock, Plus, Package } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { formatINR } from '../../utils/formatters';
 import { useSelection } from '../../context/SelectionContext';
@@ -19,15 +19,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
     addItem(product);
   };
 
+  const displayImage = product.primaryImage || (product.images && product.images[0]) || '';
+  const imagesCount = product.images ? product.images.length : (displayImage ? 1 : 0);
+
   return (
     <div
       onClick={() => onSelect(product)}
-      className={`group relative bg-white rounded-2xl p-4 shadow-sm border transition-all duration-200 cursor-pointer active-press hover:shadow-md ${
+      className={`group relative bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border transition-all duration-200 cursor-pointer active-press hover:shadow-md ${
         selected ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-slate-200/80 hover:border-slate-300'
       }`}
     >
       {/* Top row: Category tag & Offer badge */}
-      <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
         <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[160px]">
           {product.category || 'General'}
         </span>
@@ -40,21 +43,46 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         )}
       </div>
 
-      {/* Product Name */}
-      <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug line-clamp-2 mb-1.5 group-hover:text-rose-700 transition-colors">
-        {product.name}
-      </h3>
+      {/* Main product row: High-res Studio Image Thumbnail + Info */}
+      <div className="flex gap-3 mb-3 items-center">
+        <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 bg-slate-50/80 rounded-xl border border-slate-100 overflow-hidden flex items-center justify-center p-1 group-hover:border-slate-200 transition">
+          {displayImage ? (
+            <img
+              src={displayImage}
+              alt={product.name}
+              loading="lazy"
+              className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
+              }}
+            />
+          ) : (
+            <div className="text-slate-300 flex items-center justify-center">
+              <Package className="w-7 h-7" />
+            </div>
+          )}
+          {imagesCount > 1 && (
+            <span className="absolute bottom-1 right-1 bg-slate-900/75 backdrop-blur-xs text-[9px] font-bold text-white px-1 py-0.2 rounded shadow-xs">
+              +{imagesCount}
+            </span>
+          )}
+        </div>
 
-      {/* SKU & Unit */}
-      <div className="flex items-center text-xs text-slate-500 font-mono mb-3 space-x-2">
-        <span className="bg-slate-100 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-600">
-          SKU: {product.sku}
-        </span>
-        {product.unit && (
-          <span className="text-[11px] text-slate-400 font-sans">
-            ({product.unit})
-          </span>
-        )}
+        <div className="flex-1 min-w-0">
+          <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug line-clamp-2 mb-1 group-hover:text-rose-700 transition-colors">
+            {product.name}
+          </h3>
+          <div className="flex items-center text-xs text-slate-500 font-mono space-x-2">
+            <span className="bg-slate-100 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-600">
+              SKU: {product.sku}
+            </span>
+            {product.unit && (
+              <span className="text-[11px] text-slate-400 font-sans">
+                ({product.unit})
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* 3 Core Prices: MRP, Member Price (MOP), and Distributor Price */}

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Share2, Copy, Check, MessageSquare, ShieldCheck, Settings2, ExternalLink } from 'lucide-react';
+import { X, Share2, Copy, Check, MessageSquare, ShieldCheck, Settings2, Image, Download } from 'lucide-react';
 import { SelectedItem, ShareConfig } from '../../types';
-import { DEFAULT_SHARE_CONFIG, buildWhatsAppMessage, shareToWhatsApp } from '../../utils/whatsapp';
-import { formatINR } from '../../utils/formatters';
+import { DEFAULT_SHARE_CONFIG, buildWhatsAppMessage, shareToWhatsApp, fetchImageAsFile } from '../../utils/whatsapp';
 
 interface ShareWhatsAppModalProps {
   isOpen: boolean;
@@ -20,6 +19,7 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
   const [showConfig, setShowConfig] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
+  const [isPreparingImages, setIsPreparingImages] = useState(false);
 
   // Generate initial text whenever items or config changes
   useEffect(() => {
@@ -31,13 +31,41 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
 
   if (!isOpen || items.length === 0) return null;
 
+  // Gather items that have photos
+  const itemsWithPhotos = items.filter(item => {
+    return item.product.primaryImage || item.product.imageUrl || (item.product.images && item.product.images.length > 0);
+  });
+
   const handleShare = async () => {
-    setShareStatus('Preparing share...');
-    const result = await shareToWhatsApp(messageText);
+    let files: File[] = [];
+
+    if (config.attachImages && itemsWithPhotos.length > 0) {
+      setIsPreparingImages(true);
+      setShareStatus('Preparing product images for WhatsApp...');
+      try {
+        const filePromises = itemsWithPhotos.map(item => {
+          const imgUrl = item.product.primaryImage || item.product.imageUrl || item.product.images![0];
+          return fetchImageAsFile(imgUrl, item.product.name);
+        });
+        const resolved = await Promise.all(filePromises);
+        files = resolved.filter((f): f is File => f !== null);
+      } catch (err) {
+        console.warn('Error fetching image files for share:', err);
+      } finally {
+        setIsPreparingImages(false);
+      }
+    }
+
+    setShareStatus('Opening WhatsApp...');
+    const result = await shareToWhatsApp(messageText, files.length > 0 ? files : undefined);
 
     if (result.success) {
       if (result.method === 'web-share') {
-        setShareStatus('Opened Android Share Sheet! Select WhatsApp.');
+        setShareStatus(
+          files.length > 0
+            ? `Opened Android Share Sheet with ${files.length} product photo(s)! Select WhatsApp.`
+            : 'Opened Android Share Sheet! Select WhatsApp.'
+        );
       } else if (result.method === 'whatsapp-url') {
         setShareStatus('Redirected to WhatsApp.');
       } else {
@@ -55,6 +83,32 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
       setTimeout(() => setCopied(false), 2500);
     } catch {
       alert('Unable to copy to clipboard.');
+    }
+  };
+
+  const handleDownloadImage = async (url: string, name: string) => {
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      const cleanName = name.replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.download = `${cleanName}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(objectUrl);
+    } catch (e) {
+      window.open(url, '_blank');
+    }
+  };
+
+  const handleDownloadAllImages = async () => {
+    for (let i = 0; i < itemsWithPhotos.length; i++) {
+      const item = itemsWithPhotos[i];
+      const imgUrl = item.product.primaryImage || item.product.imageUrl || item.product.images![0];
+      await handleDownloadImage(imgUrl, item.product.name);
     }
   };
 
@@ -107,11 +161,62 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
             </div>
           </div>
 
+          {/* Product Photos Strip */}
+          {itemsWithPhotos.length > 0 && (
+            <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-800">
+                  <Image className="w-4 h-4 text-emerald-600" />
+                  <span>Product Photos ({itemsWithPhotos.length})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDownloadAllImages}
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-md hover:bg-slate-100 transition"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Save All to Phone</span>
+                </button>
+              </div>
+
+              {/* Horizontal Scrollable Thumbnails */}
+              <div className="flex gap-2 overflow-x-auto py-1 no-scrollbar">
+                {itemsWithPhotos.map(item => {
+                  const imgUrl = item.product.primaryImage || item.product.imageUrl || item.product.images![0];
+                  return (
+                    <div
+                      key={item.product.sku}
+                      className="relative w-16 h-16 flex-shrink-0 bg-white rounded-xl border border-slate-200 p-1 group overflow-hidden shadow-2xs"
+                      title={item.product.name}
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={item.product.name}
+                        className="w-full h-full object-contain mix-blend-multiply"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadImage(imgUrl, item.product.name)}
+                        className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                        title="Save this photo"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-[10px] text-slate-500">
+                Tap "Share on WhatsApp" to attach photos directly, or save to your phone gallery.
+              </p>
+            </div>
+          )}
+
           {/* Toggleable Settings / Field Options */}
           {showConfig && (
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 text-xs">
               <span className="font-bold text-slate-800 uppercase tracking-wider block mb-2">
-                Included Price Fields
+                Included Price Fields & Photos
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex items-center space-x-2 cursor-pointer">
@@ -173,6 +278,30 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
                   />
                   <span>Show SKU</span>
                 </label>
+
+                <label className="flex items-center space-x-2 cursor-pointer col-span-2 pt-1 border-t border-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={config.includeImageLink}
+                    onChange={e => setConfig({ ...config, includeImageLink: e.target.checked })}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span className="font-semibold text-slate-800">
+                    Include Photo Links in WhatsApp Message Text
+                  </span>
+                </label>
+
+                <label className="flex items-center space-x-2 cursor-pointer col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={config.attachImages}
+                    onChange={e => setConfig({ ...config, attachImages: e.target.checked })}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span className="font-semibold text-slate-800">
+                    Attach Image Files to Android Share Sheet
+                  </span>
+                </label>
               </div>
 
               {/* Advanced Internal Overrides (Strictly warned) */}
@@ -231,7 +360,7 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
             <textarea
               value={messageText}
               onChange={e => setMessageText(e.target.value)}
-              rows={11}
+              rows={9}
               className="w-full p-3 font-mono text-xs sm:text-sm bg-slate-50 text-slate-900 rounded-xl border border-slate-300 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 leading-relaxed resize-none"
               placeholder="Message will appear here..."
             />
@@ -259,10 +388,11 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
 
           <button
             onClick={handleShare}
-            className="flex-1 flex items-center justify-center space-x-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 active:scale-98 transition"
+            disabled={isPreparingImages}
+            className="flex-1 flex items-center justify-center space-x-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 active:scale-98 transition disabled:opacity-50"
           >
             <Share2 className="w-4 h-4" />
-            <span>Share on WhatsApp</span>
+            <span>{isPreparingImages ? 'Loading Images...' : 'Share on WhatsApp'}</span>
           </button>
         </div>
       </div>

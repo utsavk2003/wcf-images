@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Lock, Tag, ShoppingCart, Share2, Plus, Minus, AlertCircle, Edit } from 'lucide-react';
+import { X, Lock, Tag, ShoppingCart, Share2, Plus, Minus, AlertCircle, Edit, ExternalLink, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { formatINR, parseNumber } from '../../utils/formatters';
 import { useSelection } from '../../context/SelectionContext';
@@ -37,8 +37,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   );
   const [quantity, setQuantity] = useState<number>(existingItem ? existingItem.quantity : 1);
   const [addedSuccess, setAddedSuccess] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+
+  const productImages = product.images && product.images.length > 0
+    ? product.images
+    : (product.primaryImage ? [product.primaryImage] : []);
 
   useEffect(() => {
+    setActiveImageIndex(0);
     if (existingItem) {
       setSellingPriceInput(String(existingItem.customerSellingPrice));
       setQuantity(existingItem.quantity);
@@ -96,6 +102,80 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="px-5 py-4 overflow-y-auto space-y-4">
+          {/* Interactive Image Gallery Carousel */}
+          {productImages.length > 0 && (
+            <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100 flex flex-col items-center">
+              {/* Active Large Image Display */}
+              <div className="relative w-full h-56 sm:h-64 rounded-xl bg-white border border-slate-100 overflow-hidden flex items-center justify-center p-3 shadow-inner">
+                <img
+                  src={productImages[activeImageIndex]}
+                  alt={`${product.name} - view ${activeImageIndex + 1}`}
+                  className="w-full h-full object-contain mix-blend-multiply transition-all duration-300"
+                />
+
+                {/* Left/Right Carousel Nav Arrows if > 1 images */}
+                {productImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous image"
+                      onClick={() => setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : productImages.length - 1))}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow-md flex items-center justify-center border border-slate-200/80 transition active:scale-90"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next image"
+                      onClick={() => setActiveImageIndex((prev) => (prev < productImages.length - 1 ? prev + 1 : 0))}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow-md flex items-center justify-center border border-slate-200/80 transition active:scale-90"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+
+                {/* Photo counter badge */}
+                <span className="absolute bottom-2 right-2 bg-slate-900/75 backdrop-blur-xs text-[11px] font-semibold text-white px-2 py-0.5 rounded-full shadow-xs">
+                  {activeImageIndex + 1} / {productImages.length}
+                </span>
+
+                {/* View on Store link */}
+                {product.productUrl && (
+                  <a
+                    href={product.productUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute top-2 right-2 inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>View Store</span>
+                  </a>
+                )}
+              </div>
+
+              {/* Thumbnail Strip */}
+              {productImages.length > 1 && (
+                <div className="w-full mt-2.5 flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
+                  {productImages.map((img, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveImageIndex(idx)}
+                      className={`relative flex-shrink-0 w-12 h-12 rounded-lg bg-white border-2 p-0.5 overflow-hidden transition ${
+                        activeImageIndex === idx
+                          ? 'border-rose-500 ring-2 ring-rose-200'
+                          : 'border-slate-200 opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img} alt="" className="w-full h-full object-contain mix-blend-multiply" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Active Offer Banner if present */}
           {product.activeOffer && (
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start justify-between gap-2">

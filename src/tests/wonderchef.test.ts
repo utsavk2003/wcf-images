@@ -396,10 +396,39 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       expect(result.success).toBe(true);
       expect(result.method).toBe('web-share');
       expect(shareMock).toHaveBeenCalledWith({
-        title: 'Wonderchef Quotation',
+        title: 'DG Enterprise - Wonderchef Quotation',
         text: 'Test Message',
       });
       vi.unstubAllGlobals();
+    });
+
+    it('17b. should include product photo links when includeImageLink is enabled', () => {
+      const itemWithPhoto: SelectedItem = {
+        product: {
+          sku: '63153850',
+          name: 'Wonderchef Crimson Edge Air Fryer 3.8L',
+          category: 'Kitchen',
+          mop: 4999,
+          mrp: 8000,
+          distributorAmount: 3800,
+          memberAmount: 4200,
+          unit: 'PCS',
+          remarks: null,
+          searchTerms: '',
+          primaryImage: 'https://cdn.shopify.com/s/files/1/0104/9211/7056/products/airfryer.jpg',
+          createdAt: '',
+          updatedAt: '',
+        },
+        quantity: 2,
+        customerSellingPrice: 5200,
+      };
+
+      const msgWithPhoto = buildWhatsAppMessage([itemWithPhoto], {
+        ...DEFAULT_SHARE_CONFIG,
+        includeImageLink: true,
+      });
+
+      expect(msgWithPhoto).toContain('Photo: https://cdn.shopify.com/s/files/1/0104/9211/7056/products/airfryer.jpg');
     });
 
     it('18. should fallback to clipboard when Web Share is unavailable', async () => {

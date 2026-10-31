@@ -97,11 +97,21 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
                 >
                   {/* Top line: index, name, delete */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start space-x-2">
+                    <div className="flex items-start space-x-2.5 flex-1 min-w-0">
                       <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
                         {index + 1}
                       </span>
-                      <div>
+                      {/* Product Thumbnail */}
+                      {(item.product.primaryImage || item.product.imageUrl || (item.product.images && item.product.images[0])) ? (
+                        <div className="w-11 h-11 rounded-lg bg-white border border-slate-200/80 p-0.5 flex-shrink-0 overflow-hidden">
+                          <img
+                            src={item.product.primaryImage || item.product.imageUrl || item.product.images![0]}
+                            alt={item.product.name}
+                            className="w-full h-full object-contain mix-blend-multiply"
+                          />
+                        </div>
+                      ) : null}
+                      <div className="flex-1 min-w-0">
                         <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                           {item.product.name}
                         </h4>

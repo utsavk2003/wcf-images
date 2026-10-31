@@ -11,6 +11,10 @@ export interface Product {
   unit: string;
   remarks: string | null;
   searchTerms: string;
+  images?: string[];
+  primaryImage?: string;
+  imageUrl?: string;
+  productUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -47,6 +51,8 @@ export interface ShareConfig {
   includeItemTotal: boolean;
   includeGrandTotal: boolean;
   includeSku: boolean;
+  includeImageLink: boolean;
+  attachImages: boolean;
   includeDistributorAmount: boolean; // STRICT DEFAULT FALSE
   includeMemberAmount: boolean;      // STRICT DEFAULT FALSE
   customHeader: string;

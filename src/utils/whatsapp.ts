@@ -9,6 +9,8 @@ export const DEFAULT_SHARE_CONFIG: ShareConfig = {
   includeItemTotal: true,
   includeGrandTotal: true,
   includeSku: false,
+  includeImageLink: false,
+  attachImages: true,
   // STRICT PRIVACY: Internal prices MUST be false by default
   includeDistributorAmount: false,
   includeMemberAmount: false,
@@ -38,6 +40,13 @@ export function buildWhatsAppMessage(items: SelectedItem[], config: ShareConfig 
   items.forEach((item, index) => {
     const itemNumber = `${index + 1}.`;
     lines.push(`*${itemNumber} ${item.product.name}*`);
+
+    if (config.includeImageLink) {
+      const img = item.product.primaryImage || item.product.imageUrl || (item.product.images && item.product.images[0]);
+      if (img) {
+        lines.push(`Photo: ${img}`);
+      }
+    }
 
     if (config.includeSku && item.product.sku) {
       lines.push(`SKU: ${item.product.sku}`);
@@ -101,16 +110,43 @@ export function buildWhatsAppMessage(items: SelectedItem[], config: ShareConfig 
 }
 
 /**
+ * Convert image URL to a File object for native Web Share API
+ */
+export async function fetchImageAsFile(url: string, filename: string): Promise<File | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const cleanExt = (blob.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '');
+    const cleanName = `${filename.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40)}.${cleanExt}`;
+    return new File([blob], cleanName, { type: blob.type || 'image/jpeg' });
+  } catch (err) {
+    console.warn(`Could not load image as file from ${url}:`, err);
+    return null;
+  }
+}
+
+/**
  * Execute native Web Share or fallback to WhatsApp URI / clipboard
  */
-export async function shareToWhatsApp(text: string): Promise<{ success: boolean; method: 'web-share' | 'whatsapp-url' | 'clipboard'; error?: string }> {
+export async function shareToWhatsApp(
+  text: string,
+  files?: File[]
+): Promise<{ success: boolean; method: 'web-share' | 'whatsapp-url' | 'clipboard'; error?: string }> {
   // 1. Try Native Web Share API (Primary Android native experience)
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
-      await navigator.share({
-        title: 'Wonderchef Quotation',
+      const shareData: ShareData = {
+        title: 'DG Enterprise - Wonderchef Quotation',
         text: text,
-      });
+      };
+
+      if (files && files.length > 0 && navigator.canShare && navigator.canShare({ files })) {
+        shareData.files = files;
+      }
+
+      await navigator.share(shareData);
       return { success: true, method: 'web-share' };
     } catch (err: unknown) {
       // If user cancelled the share dialog, do not error out
