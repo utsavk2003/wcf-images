@@ -3,7 +3,7 @@ import { formatINR } from './formatters';
 
 export const DEFAULT_SHARE_CONFIG: ShareConfig = {
   includeMrp: true,
-  includeOfferPrice: true,
+  includeOfferPrice: false,
   includeSellingPrice: true,
   includeQuantity: true,
   includeItemTotal: true,

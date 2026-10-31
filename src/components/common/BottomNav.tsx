@@ -1,10 +1,10 @@
 import React from 'react';
-import { Home, Layers, Tag, Database, ShoppingBag } from 'lucide-react';
+import { Home, Layers, Database, ShoppingBag } from 'lucide-react';
 import { useSelection } from '../../context/SelectionContext';
 
 interface BottomNavProps {
-  activeTab: 'home' | 'catalogue' | 'offers' | 'data';
-  setActiveTab: (tab: 'home' | 'catalogue' | 'offers' | 'data') => void;
+  activeTab: 'home' | 'catalogue' | 'data';
+  setActiveTab: (tab: 'home' | 'catalogue' | 'data') => void;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab }) => {
@@ -13,7 +13,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'catalogue', label: 'Catalogue', icon: Layers },
-    { id: 'offers', label: 'Offers', icon: Tag },
     { id: 'data', label: 'Data', icon: Database },
   ] as const;
 
@@ -33,9 +32,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
             >
               <div className="relative">
                 <Icon className={`w-5 h-5 transition-transform ${isActive ? 'scale-110' : ''}`} />
-                {item.id === 'offers' && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
-                )}
               </div>
               <span className="text-[11px] mt-1 tracking-tight">{item.label}</span>
               {isActive && (

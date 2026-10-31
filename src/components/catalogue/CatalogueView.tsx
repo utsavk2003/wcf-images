@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ArrowUpDown, Tag, X } from 'lucide-react';
+import { Search, ArrowUpDown, X } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { filterProducts } from '../../utils/search';
 import { ProductCard } from './ProductCard';
@@ -19,7 +19,6 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState(initialQuery || '');
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
-  const [onlyOffers, setOnlyOffers] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'relevance' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('relevance');
   const [visibleCount, setVisibleCount] = useState<number>(30);
 
@@ -34,12 +33,8 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
 
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
-    let list = products;
-    if (onlyOffers) {
-      list = list.filter(p => !!p.activeOffer);
-    }
-    return filterProducts(list, searchQuery, selectedCategory, sortBy);
-  }, [products, searchQuery, selectedCategory, onlyOffers, sortBy]);
+    return filterProducts(products, searchQuery, selectedCategory, sortBy);
+  }, [products, searchQuery, selectedCategory, sortBy]);
 
   const displayedProducts = filteredProducts.slice(0, visibleCount);
 
@@ -70,22 +65,6 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
 
       {/* Category Pills Slider */}
       <div className="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar text-xs">
-        {/* Toggle Offers only button */}
-        <button
-          onClick={() => {
-            setOnlyOffers(!onlyOffers);
-            setVisibleCount(30);
-          }}
-          className={`flex-shrink-0 flex items-center space-x-1 px-3 py-1.5 rounded-full font-bold transition shadow-2xs ${
-            onlyOffers
-              ? 'bg-amber-400 text-rose-950 ring-2 ring-amber-300'
-              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Tag className="w-3.5 h-3.5 text-amber-600" />
-          <span>Offers Only</span>
-        </button>
-
         {categories.map(cat => {
           const isSelected = selectedCategory === cat;
           return (
@@ -138,12 +117,11 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
           <p className="text-xs text-slate-400">
             Try adjusting your search terms or selecting a different category.
           </p>
-          {(searchQuery || selectedCategory !== 'All' || onlyOffers) && (
+          {(searchQuery || selectedCategory !== 'All') && (
             <button
               onClick={() => {
                 setSearchQuery('');
                 setSelectedCategory('All');
-                setOnlyOffers(false);
               }}
               className="mt-2 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs hover:bg-rose-100"
             >

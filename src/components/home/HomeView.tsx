@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Sparkles, Tag, Database, ShoppingBag, ArrowRight, Clock, ChevronRight, Layers } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, ShoppingBag, ArrowRight, Clock, ChevronRight, Layers } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { filterProducts } from '../../utils/search';
 import { formatINR } from '../../utils/formatters';
@@ -10,8 +10,6 @@ interface HomeViewProps {
   products: ProductWithOffer[];
   onSelectProduct: (product: ProductWithOffer) => void;
   onNavigateToCatalogue: (category?: string, query?: string) => void;
-  onNavigateToOffers: () => void;
-  onNavigateToData: () => void;
 }
 
 const CATEGORIES = [
@@ -22,7 +20,6 @@ const CATEGORIES = [
   'Kitchen Appliances',
   'Kitchen Tools',
   'Food Container',
-  'Promotional Offer',
   'Wonderchef',
 ];
 
@@ -30,8 +27,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   products,
   onSelectProduct,
   onNavigateToCatalogue,
-  onNavigateToOffers,
-  onNavigateToData,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>(() => {
@@ -63,8 +58,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
     onNavigateToCatalogue(undefined, q);
   };
-
-  const activeOffersCount = products.filter(p => p.activeOffer).length;
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in">
@@ -210,49 +203,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
 
-        {/* Quick Action Cards Grid */}
-        <div className="grid grid-cols-3 gap-3">
-          {/* Catalogue Shortcut */}
-          <button
-            onClick={() => onNavigateToCatalogue()}
-            className="p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col items-center text-center hover:border-rose-300 hover:shadow-sm active:scale-95 transition"
-          >
-            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2">
+        {/* Full Catalogue Banner */}
+        <button
+          onClick={() => onNavigateToCatalogue()}
+          className="w-full p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:border-rose-300 hover:shadow-sm active:scale-98 transition group"
+        >
+          <div className="flex items-center space-x-3.5">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
               <Layers className="w-5 h-5" />
             </div>
-            <span className="text-xs font-bold text-slate-800">Catalogue</span>
-            <span className="text-[10px] text-slate-400 mt-0.5">{products.length} Items</span>
-          </button>
-
-          {/* Offers Shortcut */}
-          <button
-            onClick={onNavigateToOffers}
-            className="p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col items-center text-center hover:border-amber-300 hover:shadow-sm active:scale-95 transition relative"
-          >
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2">
-              <Tag className="w-5 h-5" />
+            <div className="text-left">
+              <span className="text-sm font-bold text-slate-900 group-hover:text-rose-600 block">
+                Browse Full Catalogue
+              </span>
+              <span className="text-xs text-slate-400">
+                View all {products.length} Wonderchef products
+              </span>
             </div>
-            <span className="text-xs font-bold text-slate-800">Offers</span>
-            <span className="text-[10px] text-amber-600 font-semibold mt-0.5">
-              {activeOffersCount} Active
-            </span>
-            {activeOffersCount > 0 && (
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-500" />
-            )}
-          </button>
-
-          {/* Data Management Shortcut */}
-          <button
-            onClick={onNavigateToData}
-            className="p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col items-center text-center hover:border-blue-300 hover:shadow-sm active:scale-95 transition"
-          >
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2">
-              <Database className="w-5 h-5" />
-            </div>
-            <span className="text-xs font-bold text-slate-800">Data</span>
-            <span className="text-[10px] text-slate-400 mt-0.5">Excel & Backup</span>
-          </button>
-        </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-rose-600 transition" />
+        </button>
 
         {/* Browse by Category */}
         <div className="space-y-3">

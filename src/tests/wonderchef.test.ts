@@ -360,7 +360,6 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       expect(msg).toContain('*DG Enterprise - Wonderchef Authorized Distributor*');
       expect(msg).toContain('1. Wonderchef Crimson Edge Air Fryer 3.8L');
       expect(msg).toContain('MRP: ₹8,000');
-      expect(msg).toContain('Offer Price: ₹5,199 (Festive Special)');
       expect(msg).toContain('Our Price: ₹5,200');
       expect(msg).toContain('Quantity: 2');
       expect(msg).toContain('Total: ₹10,400');

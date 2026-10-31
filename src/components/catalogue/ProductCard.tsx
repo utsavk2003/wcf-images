@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tag, Lock, Plus, Package } from 'lucide-react';
+import { Lock, Plus, Package } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { formatINR } from '../../utils/formatters';
 import { useSelection } from '../../context/SelectionContext';
@@ -29,18 +29,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
         selected ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-slate-200/80 hover:border-slate-300'
       }`}
     >
-      {/* Top row: Category tag & Offer badge */}
+      {/* Top row: Category tag */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[160px]">
+        <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[200px]">
           {product.category || 'General'}
         </span>
-
-        {product.activeOffer && (
-          <span className="inline-flex items-center space-x-1 text-[11px] font-bold text-amber-900 bg-gradient-to-r from-amber-200 to-amber-300 px-2 py-0.5 rounded-full shadow-xs">
-            <Tag className="w-3 h-3 text-amber-800" />
-            <span>Offer: {formatINR(product.activeOffer.offerPrice)}</span>
-          </span>
-        )}
       </div>
 
       {/* Main product row: High-res Studio Image Thumbnail + Info */}

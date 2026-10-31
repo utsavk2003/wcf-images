@@ -232,16 +232,6 @@ export const ShareWhatsAppModal: React.FC<ShareWhatsAppModalProps> = ({
                 <label className="flex items-center space-x-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={config.includeOfferPrice}
-                    onChange={e => setConfig({ ...config, includeOfferPrice: e.target.checked })}
-                    className="rounded text-rose-600 focus:ring-rose-500"
-                  />
-                  <span>Show Offer Price</span>
-                </label>
-
-                <label className="flex items-center space-x-2 cursor-pointer">
-                  <input
-                    type="checkbox"
                     checked={config.includeSellingPrice}
                     onChange={e => setConfig({ ...config, includeSellingPrice: e.target.checked })}
                     className="rounded text-rose-600 focus:ring-rose-500"

@@ -6,10 +6,8 @@ import { BottomNav } from './components/common/BottomNav';
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { HomeView } from './components/home/HomeView';
 import { CatalogueView } from './components/catalogue/CatalogueView';
-import { OffersView } from './components/offers/OffersView';
 import { DataManagementView } from './components/data/DataManagementView';
 import { ProductDetailModal } from './components/catalogue/ProductDetailModal';
-import { OfferModal } from './components/offers/OfferModal';
 import { SelectionDrawer } from './components/selection/SelectionDrawer';
 import { ShareWhatsAppModal } from './components/share/ShareWhatsAppModal';
 import { useSelection } from './context/SelectionContext';
@@ -18,11 +16,10 @@ import { Loader2 } from 'lucide-react';
 export const App: React.FC = () => {
   const [products, setProducts] = useState<ProductWithOffer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'home' | 'catalogue' | 'offers' | 'data'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'catalogue' | 'data'>('home');
 
   // Modals state
   const [detailProduct, setDetailProduct] = useState<ProductWithOffer | null>(null);
-  const [offerProduct, setOfferProduct] = useState<ProductWithOffer | null>(null);
   const [quickShareItems, setQuickShareItems] = useState<SelectedItem[]>([]);
 
   // Filtering navigation triggers from Home
@@ -107,8 +104,6 @@ export const App: React.FC = () => {
             products={products}
             onSelectProduct={p => setDetailProduct(p)}
             onNavigateToCatalogue={handleNavigateToCatalogue}
-            onNavigateToOffers={() => setActiveTab('offers')}
-            onNavigateToData={() => setActiveTab('data')}
           />
         )}
 
@@ -118,15 +113,6 @@ export const App: React.FC = () => {
             onSelectProduct={p => setDetailProduct(p)}
             initialCategory={catalogueInitialCategory}
             initialQuery={catalogueInitialQuery}
-          />
-        )}
-
-        {activeTab === 'offers' && (
-          <OffersView
-            products={products}
-            onOpenOfferModal={p => setOfferProduct(p)}
-            onRefresh={loadData}
-            onSelectProduct={p => setDetailProduct(p)}
           />
         )}
 
@@ -145,18 +131,7 @@ export const App: React.FC = () => {
       <ProductDetailModal
         product={detailProduct}
         onClose={() => setDetailProduct(null)}
-        onOpenOfferModal={p => {
-          setDetailProduct(null);
-          setOfferProduct(p);
-        }}
         onQuickShare={handleQuickShareSingle}
-      />
-
-      {/* Offer Management Modal */}
-      <OfferModal
-        product={offerProduct}
-        onClose={() => setOfferProduct(null)}
-        onSaved={loadData}
       />
 
       {/* Multiple Product Selection / Quotation Drawer */}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Lock, Tag, ShoppingCart, Share2, Plus, Minus, AlertCircle, Edit, ExternalLink, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
+import { X, Lock, ShoppingCart, Share2, Plus, Minus, AlertCircle, ExternalLink, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { formatINR, parseNumber } from '../../utils/formatters';
 import { useSelection } from '../../context/SelectionContext';
@@ -7,14 +7,12 @@ import { useSelection } from '../../context/SelectionContext';
 interface ProductDetailModalProps {
   product: ProductWithOffer | null;
   onClose: () => void;
-  onOpenOfferModal: (product: ProductWithOffer) => void;
   onQuickShare: (product: ProductWithOffer, sellingPrice: number, quantity: number) => void;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
   onClose,
-  onOpenOfferModal,
   onQuickShare,
 }) => {
   const { isSelected, getItem, addItem, updateQuantity, updatePrice } = useSelection();
@@ -25,12 +23,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   
   // Default customer selling price: initial price priority:
   // 1. Existing quotation price
-  // 2. Active offer price
-  // 3. MOP
-  // 4. MRP
+  // 2. MOP
+  // 3. MRP
   const initialSellingPrice = existingItem
     ? existingItem.customerSellingPrice
-    : (product.activeOffer?.offerPrice ?? product.mop ?? product.mrp ?? 0);
+    : (product.mop ?? product.mrp ?? 0);
 
   const [sellingPriceInput, setSellingPriceInput] = useState<string>(
     initialSellingPrice ? String(initialSellingPrice) : ''
@@ -176,31 +173,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           )}
 
-          {/* Active Offer Banner if present */}
-          {product.activeOffer && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start justify-between gap-2">
-              <div className="flex items-start space-x-2">
-                <Tag className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                <div>
-                  <div className="text-xs font-bold text-amber-900">
-                    Active Offer: {formatINR(product.activeOffer.offerPrice)}
-                  </div>
-                  <div className="text-xs text-amber-700 mt-0.5">
-                    {product.activeOffer.offerDescription || 'Special promotional price'}
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setSellingPriceInput(String(product.activeOffer!.offerPrice));
-                }}
-                className="text-xs font-bold text-amber-800 bg-amber-200/80 px-2.5 py-1 rounded-lg hover:bg-amber-300 transition"
-              >
-                Use
-              </button>
-            </div>
-          )}
-
           {/* Pricing Grid - 3 Core Prices: MRP, Member Price (MOP), and Distributor Price */}
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
@@ -292,15 +264,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   MRP ({formatINR(product.mrp)})
                 </button>
               )}
-              {product.activeOffer && (
-                <button
-                  type="button"
-                  onClick={() => setSellingPriceInput(String(product.activeOffer!.offerPrice))}
-                  className="text-xs px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 font-semibold hover:bg-amber-200"
-                >
-                  Offer ({formatINR(product.activeOffer.offerPrice)})
-                </button>
-              )}
             </div>
 
             {/* Quantity Stepper */}
@@ -341,17 +304,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {/* Modal Action Buttons */}
         <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center gap-2">
-          {/* Manage Offer Button */}
-          <button
-            type="button"
-            onClick={() => onOpenOfferModal(product)}
-            className="flex items-center justify-center space-x-1 px-3 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-100 active:scale-95 transition"
-            title="Manage Offer for this product"
-          >
-            <Edit className="w-4 h-4 text-amber-600" />
-            <span className="hidden xs:inline">Offer</span>
-          </button>
-
           {/* Quick Share on WhatsApp for this single item */}
           <button
             type="button"
