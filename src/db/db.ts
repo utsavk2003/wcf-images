@@ -21,36 +21,18 @@ export class WonderchefDatabase extends Dexie {
 
 export const db = new WonderchefDatabase();
 
+export const CATALOG_VERSION = 'v2_2026_11_03_clean';
+
 /**
- * Automatically seeds the database on initial launch if empty
+ * Automatically seeds the database on initial launch if empty, or updates existing records if catalog version changed
  */
 export async function seedInitialDataIfNeeded(): Promise<number> {
   const count = await db.products.count();
   const now = new Date().toISOString();
+  const versionMeta = await db.meta.get('catalogVersion');
 
-  // If already seeded, check if branded images need updating
-  if (count > 0) {
-    const sample = await db.products.limit(5).toArray();
-    const hasLocalBrandedImages = sample.some(p => p.primaryImage && p.primaryImage.startsWith('/products/'));
-    if (hasLocalBrandedImages) {
-      return count;
-    }
-    // Update existing records with the new branded images from seedData
-    const seedMap = new Map((seedData as any[]).map(s => [String(s.sku).trim(), s]));
-    await db.transaction('rw', db.products, async () => {
-      const allDbProducts = await db.products.toArray();
-      for (const p of allDbProducts) {
-        const seedItem = seedMap.get(p.sku);
-        if (seedItem && p.id) {
-          await db.products.update(p.id, {
-            images: seedItem.images || [],
-            primaryImage: seedItem.primaryImage,
-            productUrl: seedItem.productUrl || p.productUrl,
-            updatedAt: now,
-          });
-        }
-      }
-    });
+  // If already seeded and on the latest catalog version, return immediately
+  if (count > 0 && versionMeta && versionMeta.value === CATALOG_VERSION) {
     return count;
   }
 
@@ -71,18 +53,48 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
       unit: item.unit || 'PCS',
       remarks: item.remarks || null,
       searchTerms: generateSearchTerms({ sku, name, category }),
-      images: item.images || [],
-      primaryImage: item.primaryImage || (item.images && item.images[0]) || '',
+      images: item.images || [`/products/${sku}.jpg`],
+      primaryImage: item.primaryImage || (item.images && item.images[0]) || `/products/${sku}.jpg`,
       productUrl: item.productUrl || '',
       createdAt: now,
       updatedAt: now,
     };
   });
 
+  const seedMap = new Map(seedProducts.map(s => [s.sku, s]));
+
   await db.transaction('rw', db.products, db.meta, async () => {
-    await db.products.bulkAdd(seedProducts);
+    if (count === 0) {
+      // First time fresh seed
+      await db.products.bulkAdd(seedProducts);
+      await db.meta.put({ key: 'initialCount', value: seedProducts.length });
+    } else {
+      // Catalog version update: update existing products to sync new names/prices/cleanups
+      const allDbProducts = await db.products.toArray();
+      for (const p of allDbProducts) {
+        const seedItem = seedMap.get(p.sku);
+        if (seedItem && p.id) {
+          await db.products.update(p.id, {
+            sno: seedItem.sno,
+            name: seedItem.name,
+            category: seedItem.category,
+            mop: seedItem.mop,
+            mrp: seedItem.mrp,
+            distributorAmount: seedItem.distributorAmount,
+            memberAmount: seedItem.memberAmount,
+            unit: seedItem.unit,
+            remarks: seedItem.remarks,
+            searchTerms: generateSearchTerms(seedItem),
+            images: seedItem.images || p.images,
+            primaryImage: seedItem.primaryImage || p.primaryImage,
+            productUrl: seedItem.productUrl || p.productUrl,
+            updatedAt: now,
+          });
+        }
+      }
+    }
+    await db.meta.put({ key: 'catalogVersion', value: CATALOG_VERSION });
     await db.meta.put({ key: 'lastSeeded', value: now });
-    await db.meta.put({ key: 'initialCount', value: seedProducts.length });
   });
 
   return seedProducts.length;
