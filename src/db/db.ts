@@ -21,7 +21,7 @@ export class WonderchefDatabase extends Dexie {
 
 export const db = new WonderchefDatabase();
 
-export const CATALOG_VERSION = 'v2_2026_11_03_clean';
+export const CATALOG_VERSION = 'v3_2026_11_03_nov_promos';
 
 /**
  * Automatically seeds the database on initial launch if empty, or updates existing records if catalog version changed
@@ -61,37 +61,16 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
     };
   });
 
-  const seedMap = new Map(seedProducts.map(s => [s.sku, s]));
-
   await db.transaction('rw', db.products, db.meta, async () => {
     if (count === 0) {
       // First time fresh seed
       await db.products.bulkAdd(seedProducts);
       await db.meta.put({ key: 'initialCount', value: seedProducts.length });
     } else {
-      // Catalog version update: update existing products to sync new names/prices/cleanups
-      const allDbProducts = await db.products.toArray();
-      for (const p of allDbProducts) {
-        const seedItem = seedMap.get(p.sku);
-        if (seedItem && p.id) {
-          await db.products.update(p.id, {
-            sno: seedItem.sno,
-            name: seedItem.name,
-            category: seedItem.category,
-            mop: seedItem.mop,
-            mrp: seedItem.mrp,
-            distributorAmount: seedItem.distributorAmount,
-            memberAmount: seedItem.memberAmount,
-            unit: seedItem.unit,
-            remarks: seedItem.remarks,
-            searchTerms: generateSearchTerms(seedItem),
-            images: seedItem.images || p.images,
-            primaryImage: seedItem.primaryImage || p.primaryImage,
-            productUrl: seedItem.productUrl || p.productUrl,
-            updatedAt: now,
-          });
-        }
-      }
+      // Catalog version update: clear old cache and sync to authoritative updated catalog
+      await db.products.clear();
+      await db.products.bulkAdd(seedProducts);
+      await db.meta.put({ key: 'initialCount', value: seedProducts.length });
     }
     await db.meta.put({ key: 'catalogVersion', value: CATALOG_VERSION });
     await db.meta.put({ key: 'lastSeeded', value: now });

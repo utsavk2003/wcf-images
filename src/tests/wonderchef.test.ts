@@ -13,25 +13,36 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
   // 1 & 2: Initial Excel Import & Product Count Verification from Book1.xlsx
   // =========================================================================
   describe('1 & 2: Excel Import & Product Count Verification', () => {
-    it('should correctly parse Book1.xlsx and verify exactly 401 products', () => {
+    it('should correctly parse Book1.xlsx and verify exactly 402 products', () => {
       const buffer = fs.readFileSync('Book1.xlsx');
       const { products, result } = parseExcelWorkbook(buffer);
 
-      expect(products.length).toBe(401);
-      expect(result.importedCount).toBe(401);
+      expect(products.length).toBe(402);
+      expect(result.importedCount).toBe(402);
       expect(result.duplicateSkusInFile.length).toBe(0);
       expect(result.skippedCount).toBe(0);
 
-      // Verify first product matches source workbook row 1
+      // Verify first product matches source workbook row 1 (November promotional offer)
       const first = products[0];
-      expect(first.sku).toBe('63155450');
-      expect(first.name).toBe('Thyme Haven Air Purifier - Large Space');
-      expect(first.category).toBe('Domestic Appliances');
-      expect(first.mrp).toBe(21500);
-      expect(first.mop).toBe(14999);
-      expect(first.distributorAmount).toBe(12076);
-      expect(first.memberAmount).toBe(13043);
+      expect(first.sku).toBe('80001801');
+      expect(first.name).toBe('Ferro Enameled 24cm Fry Pan Pink+Ferro Enameled 20cm Kadhai+Lid Pink @ 5240');
+      expect(first.category).toBe('Promotional Offer');
+      expect(first.mrp).toBe(7500);
+      expect(first.mop).toBe(5822);
+      expect(first.distributorAmount).toBe(3811);
+      expect(first.memberAmount).toBe(4192);
       expect(first.unit).toBe('PCS');
+
+      // Verify Thyme Haven Air Purifier is correctly parsed
+      const thyme = products.find(p => p.sku === '63155450')!;
+      expect(thyme).toBeDefined();
+      expect(thyme.name).toBe('Thyme Haven Air Purifier - Large Space');
+      expect(thyme.category).toBe('Domestic Appliances');
+      expect(thyme.mrp).toBe(21500);
+      expect(thyme.mop).toBe(14999);
+      expect(thyme.distributorAmount).toBe(12076);
+      expect(thyme.memberAmount).toBe(13043);
+      expect(thyme.unit).toBe('PCS');
 
       // Verify all products have valid SKU, name, and category
       products.forEach((p, idx) => {
@@ -57,7 +68,7 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       });
 
       expect(duplicates.length).toBe(1);
-      expect(duplicates[0]).toBe('63155450');
+      expect(duplicates[0]).toBe('80001801');
     });
   });
 
@@ -174,14 +185,14 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
     // -----------------------------------------------------------------------
     // Real Catalog Galaxy Search Suite (Verifying all 10 Galaxy products)
     // -----------------------------------------------------------------------
-    describe('Galaxy Search Suite & Query Robustness across 401 Products', () => {
+    describe('Galaxy Search Suite & Query Robustness across 402 Products', () => {
       const allProducts: Product[] = JSON.parse(fs.readFileSync('src/data/seedProducts.json', 'utf8'));
 
       it('should find ALL 10 Galaxy products when searching "galaxy"', () => {
         const results = filterProducts(allProducts, 'galaxy');
         expect(results.length).toBe(10);
         const skus = results.map(r => r.sku);
-        expect(skus).toContain('80001761');
+        expect(skus).toContain('80001797');
         expect(skus).toContain('63154968');
         expect(skus).toContain('63155164');
         expect(skus).toContain('63154966');
@@ -219,37 +230,37 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
         expect(results.map(r => r.sku).sort()).toEqual(['63154812', '63154966'].sort());
       });
 
-      it('should find the 2 3-burner Galaxy cooktops for "galaxy 3 burner"', () => {
+      it('should find the 3 3-burner Galaxy cooktops for "galaxy 3 burner"', () => {
         const results = filterProducts(allProducts, 'galaxy 3 burner');
-        expect(results.length).toBe(2);
-        expect(results.map(r => r.sku).sort()).toEqual(['63154813', '63154967'].sort());
+        expect(results.length).toBe(3);
+        expect(results.map(r => r.sku).sort()).toEqual(['63154813', '63154967', '80001797'].sort());
       });
 
-      it('should find the 3 750W Galaxy products for "galaxy 750w" and "galaxy 750 w"', () => {
+      it('should find the 2 750W Galaxy products for "galaxy 750w" and "galaxy 750 w"', () => {
         const res1 = filterProducts(allProducts, 'galaxy 750w');
-        expect(res1.length).toBe(3);
+        expect(res1.length).toBe(2);
         const res2 = filterProducts(allProducts, 'galaxy 750 w');
+        expect(res2.length).toBe(2);
+      });
+
+      it('should find all 3 Galaxy mixer grinders for "galaxy mixer" and "galaxy mg"', () => {
+        const res1 = filterProducts(allProducts, 'galaxy mixer');
+        expect(res1.length).toBe(3);
+        const res2 = filterProducts(allProducts, 'galaxy mg');
         expect(res2.length).toBe(3);
       });
 
-      it('should find all 4 Galaxy mixer grinders for "galaxy mixer" and "galaxy mg"', () => {
-        const res1 = filterProducts(allProducts, 'galaxy mixer');
-        expect(res1.length).toBe(4);
-        const res2 = filterProducts(allProducts, 'galaxy mg');
-        expect(res2.length).toBe(4);
-      });
-
-      it('should find all 6 Galaxy cooktops for "galaxy cooktop" and "galaxy stove"', () => {
+      it('should find all 7 Galaxy cooktops for "galaxy cooktop" and "galaxy stove"', () => {
         const res1 = filterProducts(allProducts, 'galaxy cooktop');
-        expect(res1.length).toBe(6);
+        expect(res1.length).toBe(7);
         const res2 = filterProducts(allProducts, 'galaxy stove');
-        expect(res2.length).toBe(6);
+        expect(res2.length).toBe(7);
       });
 
       // ---------------------------------------------------------------------
-      // Global 401-Product Catalogue Coverage & Natural Language Search Tests
+      // Global 402-Product Catalogue Coverage & Natural Language Search Tests
       // ---------------------------------------------------------------------
-      it('should find EVERY product (401/401) by exact SKU at #1 ranking position', () => {
+      it('should find EVERY product (402/402) by exact SKU at #1 ranking position', () => {
         let failures = 0;
         for (const p of allProducts) {
           const res = filterProducts(allProducts, p.sku);
