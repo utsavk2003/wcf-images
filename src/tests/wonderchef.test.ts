@@ -4,7 +4,7 @@ import { parseExcelWorkbook, exportProductsToExcel, createBackupPayload } from '
 import { filterProducts, scoreProduct } from '../utils/search';
 import { buildWhatsAppMessage, DEFAULT_SHARE_CONFIG, shareToWhatsApp } from '../utils/whatsapp';
 import { formatINR, formatNumberOnly, parseNumber, generateSearchTerms, formatDate } from '../utils/formatters';
-import { isOfferValid } from '../db/db';
+import { isOfferValid, resolveProductMedia, buildMediaRepairPatch } from '../db/db';
 import { Product, SelectedItem, Offer, ShareConfig } from '../types';
 
 describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', () => {
@@ -754,6 +754,98 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       expect(indexHtml).toContain('mobile-web-app-capable');
       expect(indexHtml).toContain('apple-mobile-web-app-status-bar-style');
       expect(indexHtml).toContain('#e11d48');
+    });
+  });
+
+  // =========================================================================
+  // 26: Excel Import Image & URL Preservation Regression Tests
+  // =========================================================================
+  describe('26: Excel Import Media Preservation & Recovery', () => {
+    it('should omit empty image/URL fields when parsing Book1.xlsx without image columns', () => {
+      const buffer = fs.readFileSync('Book1.xlsx');
+      const { products } = parseExcelWorkbook(buffer);
+
+      expect(products.length).toBe(402);
+      expect(products[0].images).toBeUndefined();
+      expect(products[0].primaryImage).toBeUndefined();
+      expect(products[0].productUrl).toBeUndefined();
+    });
+
+    it('should preserve existing DB images & seed images even if incoming Excel fields are empty', () => {
+      const existing: Partial<Product> = {
+        images: ['/products/63155450.jpg', 'https://cdn.shopify.com/example.jpg'],
+        primaryImage: '/products/63155450.jpg',
+        productUrl: 'https://www.wonderchef.com/products/example',
+      };
+
+      // Case 1: Incoming parsed product has undefined media fields
+      const resolvedUndefined = resolveProductMedia({ sku: '63155450' }, existing);
+      expect(resolvedUndefined.primaryImage).toBe('/products/63155450.jpg');
+      expect(resolvedUndefined.images).toEqual(['/products/63155450.jpg', 'https://cdn.shopify.com/example.jpg']);
+      expect(resolvedUndefined.productUrl).toBe('https://www.wonderchef.com/products/example');
+
+      // Case 2: Incoming product has empty array / empty strings (must NOT wipe existing)
+      const resolvedEmpty = resolveProductMedia(
+        { sku: '63155450', images: [], primaryImage: '', productUrl: '' },
+        existing
+      );
+      expect(resolvedEmpty.primaryImage).toBe('/products/63155450.jpg');
+      expect(resolvedEmpty.images).toEqual(['/products/63155450.jpg', 'https://cdn.shopify.com/example.jpg']);
+      expect(resolvedEmpty.productUrl).toBe('https://www.wonderchef.com/products/example');
+
+      // Case 3: Replace mode where existing DB entry had wiped media, recovers from seed metadata
+      const seed: Partial<Product> = {
+        images: ['/products/63155450.jpg'],
+        primaryImage: '/products/63155450.jpg',
+        productUrl: 'https://worldofthyme.com/product/thyme-haven-air-purifier-480-sq-ft-coverage',
+      };
+      const resolvedFromSeed = resolveProductMedia(
+        { sku: '63155450', images: [], primaryImage: '', productUrl: '' },
+        { images: [], primaryImage: '', productUrl: '' },
+        seed
+      );
+      expect(resolvedFromSeed.primaryImage).toBe('/products/63155450.jpg');
+      expect(resolvedFromSeed.images).toEqual(['/products/63155450.jpg']);
+      expect(resolvedFromSeed.productUrl).toBe('https://worldofthyme.com/product/thyme-haven-air-purifier-480-sq-ft-coverage');
+    });
+
+    it('should build a non-destructive repair patch for wiped media while keeping imported pricing', () => {
+      const wipedDbProduct: Product = {
+        id: 1,
+        sno: 19,
+        sku: '63155450',
+        name: 'Thyme Haven Air Purifier - Dec Updated Name',
+        category: 'Domestic Appliances',
+        mop: 15500,
+        mrp: 22000,
+        distributorAmount: 12500,
+        memberAmount: 13500,
+        unit: 'PCS',
+        remarks: null,
+        searchTerms: '63155450 thyme haven',
+        images: [],
+        primaryImage: '',
+        productUrl: '',
+        createdAt: '2026-12-02',
+        updatedAt: '2026-12-02',
+      };
+
+      const seed: Partial<Product> = {
+        images: ['/products/63155450.jpg', 'https://cdn.shopify.com/s/files/example.jpg'],
+        primaryImage: '/products/63155450.jpg',
+        productUrl: 'https://worldofthyme.com/product/thyme-haven',
+      };
+
+      const patch = buildMediaRepairPatch(wipedDbProduct, seed);
+      expect(patch).not.toBeNull();
+      expect(patch!.primaryImage).toBe('/products/63155450.jpg');
+      expect(patch!.images).toEqual(['/products/63155450.jpg', 'https://cdn.shopify.com/s/files/example.jpg']);
+      expect(patch!.productUrl).toBe('https://worldofthyme.com/product/thyme-haven');
+      // Must NOT alter name or prices
+      expect(patch!.name).toBeUndefined();
+      expect(patch!.mrp).toBeUndefined();
+      expect(patch!.memberAmount).toBeUndefined();
+      expect(patch!.distributorAmount).toBeUndefined();
     });
   });
 });

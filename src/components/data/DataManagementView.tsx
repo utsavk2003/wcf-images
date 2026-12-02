@@ -160,7 +160,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
 
   // Reload original Book1.xlsx seed data
   const handleReloadSeed = async () => {
-    if (confirm('Re-import the default Wonderchef Book1.xlsx catalogue (401 products)? Existing promotional offers will be preserved.')) {
+    if (confirm('Re-import / repair missing images from the default Wonderchef catalogue? Existing promotional offers will be preserved.')) {
       setIsProcessing(true);
       try {
         await seedInitialDataIfNeeded();
@@ -312,7 +312,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
                     Update & Merge (Recommended)
                   </span>
                   <span className="text-slate-500 text-[11px]">
-                    Updates existing products matching SKU, adds newly discovered products, and keeps existing promotional offers safe.
+                    Updates existing products matching SKU, adds newly discovered products, and keeps existing product images & promotional offers safe.
                   </span>
                 </div>
               </label>
@@ -331,7 +331,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
                     Full Replacement
                   </span>
                   <span className="text-slate-500 text-[11px]">
-                    Clears all existing catalogue products and loads only the products from this file. (Promotional offers remain preserved).
+                    Clears all existing catalogue products and loads only the products from this file. (Product images, store links & promotional offers remain preserved).
                   </span>
                 </div>
               </label>
@@ -421,7 +421,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
       <div className="bg-slate-50 rounded-3xl p-4 border border-slate-200/60 flex items-center justify-between">
         <div>
           <span className="text-xs font-bold text-slate-700 block">Default Seed Data</span>
-          <span className="text-[11px] text-slate-400">Restore 401 products from Book1.xlsx</span>
+          <span className="text-[11px] text-slate-400">Restore 402 products & repair missing images</span>
         </div>
         <button
           onClick={handleReloadSeed}

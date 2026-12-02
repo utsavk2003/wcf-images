@@ -34,7 +34,17 @@ const COLUMN_ALIASES: Record<string, string> = {
   remark: 'remarks',
   image1: 'primaryImage',
   'image 1': 'primaryImage',
+  'image_1': 'primaryImage',
   image: 'primaryImage',
+  image2: 'image2',
+  'image 2': 'image2',
+  'image_2': 'image2',
+  image3: 'image3',
+  'image 3': 'image3',
+  'image_3': 'image3',
+  image4: 'image4',
+  'image 4': 'image4',
+  'image_4': 'image4',
   images: 'images',
   allimages: 'images',
   'all images': 'images',
@@ -148,12 +158,21 @@ export function parseExcelWorkbook(data: ArrayBuffer | Uint8Array): ParsedExcelD
     const sno = parseNumber(rowObj['sno']) ?? (parsedProducts.length + 1);
 
     const primaryImage = rowObj['primaryImage'] ? String(rowObj['primaryImage']).trim() : undefined;
+    const extraImages = [rowObj['image2'], rowObj['image3'], rowObj['image4']]
+      .map(v => (v ? String(v).trim() : ''))
+      .filter(Boolean);
+
     let images: string[] | undefined = undefined;
     if (rowObj['images']) {
-      images = String(rowObj['images']).split(/[;\n]/).map(s => s.trim()).filter(Boolean);
-    } else if (primaryImage) {
-      images = [primaryImage];
+      const split = String(rowObj['images']).split(/[;\n]/).map(s => s.trim()).filter(Boolean);
+      if (split.length > 0) {
+        images = split;
+      }
     }
+    if (!images && (primaryImage || extraImages.length > 0)) {
+      images = Array.from(new Set([primaryImage, ...extraImages].filter((v): v is string => Boolean(v))));
+    }
+    const resolvedPrimaryImage = primaryImage || (images && images[0]) || undefined;
     const productUrl = rowObj['productUrl'] ? String(rowObj['productUrl']).trim() : undefined;
 
     const product: Product = {
@@ -168,9 +187,9 @@ export function parseExcelWorkbook(data: ArrayBuffer | Uint8Array): ParsedExcelD
       unit,
       remarks,
       searchTerms: generateSearchTerms({ sku, name, category }),
-      images: images || [],
-      primaryImage: primaryImage || (images && images[0]) || '',
-      productUrl: productUrl || '',
+      ...(images && images.length > 0 ? { images } : {}),
+      ...(resolvedPrimaryImage ? { primaryImage: resolvedPrimaryImage } : {}),
+      ...(productUrl ? { productUrl } : {}),
       createdAt: now,
       updatedAt: now,
     };

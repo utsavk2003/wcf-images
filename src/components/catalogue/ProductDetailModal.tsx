@@ -35,6 +35,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [quantity, setQuantity] = useState<number>(existingItem ? existingItem.quantity : 1);
   const [addedSuccess, setAddedSuccess] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+  const [imgFailed, setImgFailed] = useState<boolean>(false);
 
   const productImages = product.images && product.images.length > 0
     ? product.images
@@ -42,6 +43,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   useEffect(() => {
     setActiveImageIndex(0);
+    setImgFailed(false);
     if (existingItem) {
       setSellingPriceInput(String(existingItem.customerSellingPrice));
       setQuantity(existingItem.quantity);
@@ -51,6 +53,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setQuantity(1);
     }
   }, [product, existingItem]);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [activeImageIndex]);
 
   const numericSellingPrice = parseNumber(sellingPriceInput) || 0;
 
@@ -104,11 +110,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="px-5 py-4 overflow-y-auto space-y-4">
-          {/* Interactive Image Gallery Carousel */}
-          {productImages.length > 0 && (
-            <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100 flex flex-col items-center">
-              {/* Active Large Image Display */}
-              <div className="relative w-full h-56 sm:h-64 rounded-xl bg-white border border-slate-100 overflow-hidden flex items-center justify-center p-3 shadow-inner">
+          {/* Interactive Image Gallery Carousel & Store/Search Actions */}
+          <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100 flex flex-col items-center">
+            <div className="relative w-full h-56 sm:h-64 rounded-xl bg-white border border-slate-100 overflow-hidden flex items-center justify-center p-3 shadow-inner">
+              {productImages.length > 0 && !imgFailed ? (
                 <img
                   src={productImages[activeImageIndex]}
                   alt={`${product.name} - view ${activeImageIndex + 1}`}
@@ -118,87 +123,96 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     const cdnFallback = (product.images || []).find(img => img.startsWith('http')) || '';
                     if (cdnFallback && target.src !== cdnFallback) {
                       target.src = cdnFallback;
+                    } else {
+                      setImgFailed(true);
                     }
                   }}
                 />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-slate-300 space-y-1.5">
+                  <ImageIcon className="w-10 h-10" />
+                  <span className="text-[11px] font-medium text-slate-400">No product image available</span>
+                </div>
+              )}
 
-                {/* Left/Right Carousel Nav Arrows if > 1 images */}
-                {productImages.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label="Previous image"
-                      onClick={() => setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : productImages.length - 1))}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow-md flex items-center justify-center border border-slate-200/80 transition active:scale-90"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Next image"
-                      onClick={() => setActiveImageIndex((prev) => (prev < productImages.length - 1 ? prev + 1 : 0))}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow-md flex items-center justify-center border border-slate-200/80 transition active:scale-90"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
+              {/* Left/Right Carousel Nav Arrows if > 1 images */}
+              {productImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous image"
+                    onClick={() => setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : productImages.length - 1))}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow-md flex items-center justify-center border border-slate-200/80 transition active:scale-90"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={() => setActiveImageIndex((prev) => (prev < productImages.length - 1 ? prev + 1 : 0))}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow-md flex items-center justify-center border border-slate-200/80 transition active:scale-90"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
 
-                {/* Photo counter badge */}
+              {/* Photo counter badge */}
+              {productImages.length > 0 && (
                 <span className="absolute bottom-2 right-2 bg-slate-900/75 backdrop-blur-xs text-[11px] font-semibold text-white px-2 py-0.5 rounded-full shadow-xs">
                   {activeImageIndex + 1} / {productImages.length}
                 </span>
+              )}
 
-                {/* External Action Links: Wonderchef Store & Google Search */}
-                <div className="absolute top-2 right-2 flex flex-col items-end gap-1.5 z-10">
-                  {product.productUrl && (
-                    <a
-                      href={product.productUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition active:scale-95"
-                      title="Open product on official Wonderchef store"
-                    >
-                      <ExternalLink className="w-3 h-3 text-rose-600" />
-                      <span>View Store</span>
-                    </a>
-                  )}
-
-                  {/* Google Search Link directly below Wonderchef link */}
+              {/* External Action Links: Wonderchef Store & Google Search */}
+              <div className="absolute top-2 right-2 flex flex-col items-end gap-1.5 z-10">
+                {product.productUrl && (
                   <a
-                    href={googleSearchUrl}
+                    href={product.productUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-blue-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition active:scale-95"
-                    title="Search product on Google"
+                    className="inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition active:scale-95"
+                    title="Open product on official Wonderchef store"
                   >
-                    <Search className="w-3 h-3 text-blue-600" />
-                    <span>Search Google</span>
+                    <ExternalLink className="w-3 h-3 text-rose-600" />
+                    <span>View Store</span>
                   </a>
-                </div>
-              </div>
+                )}
 
-              {/* Thumbnail Strip */}
-              {productImages.length > 1 && (
-                <div className="w-full mt-2.5 flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
-                  {productImages.map((img, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveImageIndex(idx)}
-                      className={`relative flex-shrink-0 w-12 h-12 rounded-lg bg-white border-2 p-0.5 overflow-hidden transition ${
-                        activeImageIndex === idx
-                          ? 'border-rose-500 ring-2 ring-rose-200'
-                          : 'border-slate-200 opacity-60 hover:opacity-100'
-                      }`}
-                    >
-                      <img src={img} alt="" className="w-full h-full object-contain mix-blend-multiply" />
-                    </button>
-                  ))}
-                </div>
-              )}
+                {/* Google Search Link directly below Wonderchef link */}
+                <a
+                  href={googleSearchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-1 bg-white/95 hover:bg-white text-slate-700 hover:text-blue-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm border border-slate-200 transition active:scale-95"
+                  title="Search product on Google"
+                >
+                  <Search className="w-3 h-3 text-blue-600" />
+                  <span>Search Google</span>
+                </a>
+              </div>
             </div>
-          )}
+
+            {/* Thumbnail Strip */}
+            {productImages.length > 1 && (
+              <div className="w-full mt-2.5 flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
+                {productImages.map((img, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImageIndex(idx)}
+                    className={`relative flex-shrink-0 w-12 h-12 rounded-lg bg-white border-2 p-0.5 overflow-hidden transition ${
+                      activeImageIndex === idx
+                        ? 'border-rose-500 ring-2 ring-rose-200'
+                        : 'border-slate-200 opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img} alt="" className="w-full h-full object-contain mix-blend-multiply" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Pricing Grid - 3 Core Prices: MRP, Member Price (MemberAmount), and Distributor Price */}
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">

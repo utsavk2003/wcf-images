@@ -23,6 +23,129 @@ export const db = new WonderchefDatabase();
 
 export const CATALOG_VERSION = 'v3_2026_11_03_nov_promos';
 
+const nonEmptyStr = (val?: string | null): string | undefined => {
+  if (!val) return undefined;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+};
+
+const nonEmptyArr = (arr?: string[] | null): string[] | undefined => {
+  if (!arr || arr.length === 0) return undefined;
+  const cleaned = arr.map(s => (s ? s.trim() : '')).filter(Boolean);
+  return cleaned.length > 0 ? cleaned : undefined;
+};
+
+const seedMediaMap: Map<string, Partial<Product>> = new Map(
+  (seedData as any[]).map(item => [
+    String(item.sku).trim(),
+    {
+      images: nonEmptyArr(item.images),
+      primaryImage: nonEmptyStr(item.primaryImage),
+      imageUrl: nonEmptyStr(item.imageUrl),
+      productUrl: nonEmptyStr(item.productUrl),
+    },
+  ])
+);
+
+/**
+ * Resolves product media and store URLs by prioritizing non-empty incoming values,
+ * then existing DB metadata, then built-in seed catalogue metadata.
+ */
+export function resolveProductMedia(
+  incoming: Partial<Product>,
+  existing?: Partial<Product>,
+  seed?: Partial<Product>
+): { images: string[]; primaryImage: string; imageUrl?: string; productUrl: string } {
+  const images =
+    nonEmptyArr(incoming.images) ??
+    nonEmptyArr(existing?.images) ??
+    nonEmptyArr(seed?.images) ??
+    [];
+  const primaryImage =
+    nonEmptyStr(incoming.primaryImage) ??
+    nonEmptyStr(existing?.primaryImage) ??
+    nonEmptyStr(seed?.primaryImage) ??
+    images[0] ??
+    '';
+  const imageUrl =
+    nonEmptyStr(incoming.imageUrl) ??
+    nonEmptyStr(existing?.imageUrl) ??
+    nonEmptyStr(seed?.imageUrl);
+  const productUrl =
+    nonEmptyStr(incoming.productUrl) ??
+    nonEmptyStr(existing?.productUrl) ??
+    nonEmptyStr(seed?.productUrl) ??
+    '';
+
+  return {
+    images,
+    primaryImage,
+    ...(imageUrl ? { imageUrl } : {}),
+    productUrl,
+  };
+}
+
+/**
+ * Builds a minimal patch to restore missing images/store links from seed data
+ * without modifying any imported product names, prices, categories, or custom SKUs.
+ */
+export function buildMediaRepairPatch(
+  dbProduct: Product,
+  seed?: Partial<Product>
+): Partial<Product> | null {
+  if (!seed) return null;
+
+  const patch: Partial<Product> = {};
+  let needsUpdate = false;
+
+  if (!nonEmptyArr(dbProduct.images) && nonEmptyArr(seed.images)) {
+    patch.images = seed.images;
+    needsUpdate = true;
+  }
+  if (!nonEmptyStr(dbProduct.primaryImage) && nonEmptyStr(seed.primaryImage)) {
+    patch.primaryImage = seed.primaryImage;
+    needsUpdate = true;
+  }
+  if (!nonEmptyStr(dbProduct.imageUrl) && nonEmptyStr(seed.imageUrl)) {
+    patch.imageUrl = seed.imageUrl;
+    needsUpdate = true;
+  }
+  if (!nonEmptyStr(dbProduct.productUrl) && nonEmptyStr(seed.productUrl)) {
+    patch.productUrl = seed.productUrl;
+    needsUpdate = true;
+  }
+
+  return needsUpdate ? patch : null;
+}
+
+/**
+ * Restores any missing images or store URLs in IndexedDB from built-in seed data
+ * (e.g. after importing a pricing-only Excel sheet) while keeping imported prices intact.
+ */
+export async function repairMissingProductMediaFromSeed(): Promise<number> {
+  const allDbProducts = await db.products.toArray();
+  const now = new Date().toISOString();
+  const updates: Array<{ id: number; patch: Partial<Product> }> = [];
+
+  for (const p of allDbProducts) {
+    if (!p.id) continue;
+    const patch = buildMediaRepairPatch(p, seedMediaMap.get(String(p.sku).trim()));
+    if (patch) {
+      updates.push({ id: p.id, patch: { ...patch, updatedAt: now } });
+    }
+  }
+
+  if (updates.length > 0) {
+    await db.transaction('rw', db.products, async () => {
+      for (const u of updates) {
+        await db.products.update(u.id, u.patch);
+      }
+    });
+  }
+
+  return updates.length;
+}
+
 /**
  * Automatically seeds the database on initial launch if empty, or updates existing records if catalog version changed
  */
@@ -31,8 +154,9 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
   const now = new Date().toISOString();
   const versionMeta = await db.meta.get('catalogVersion');
 
-  // If already seeded and on the latest catalog version, return immediately
+  // If already seeded and on the latest catalog version, repair any wiped media and return
   if (count > 0 && versionMeta && versionMeta.value === CATALOG_VERSION) {
+    await repairMissingProductMediaFromSeed();
     return count;
   }
 
@@ -55,6 +179,7 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
       searchTerms: generateSearchTerms({ sku, name, category }),
       images: item.images || [`/products/${sku}.jpg`],
       primaryImage: item.primaryImage || (item.images && item.images[0]) || `/products/${sku}.jpg`,
+      ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}),
       productUrl: item.productUrl || '',
       createdAt: now,
       updatedAt: now,
@@ -81,8 +206,8 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
 
 /**
  * Import products from parsed Excel data
- * Mode 'merge': Updates existing by SKU, inserts new, preserves offers.
- * Mode 'replace': Replaces all products, preserves offers.
+ * Mode 'merge': Updates existing by SKU, inserts new, preserves images/URLs & offers.
+ * Mode 'replace': Replaces all products while preserving existing/seed images/URLs & offers.
  */
 export async function importProductsToDb(
   incomingProducts: Product[],
@@ -93,14 +218,38 @@ export async function importProductsToDb(
     let newCount = 0;
     const now = new Date().toISOString();
 
+    // Capture existing products before replace/merge so images & store links are never lost
+    const existingProducts = await db.products.toArray();
+    const existingMap = new Map(existingProducts.map(p => [String(p.sku).trim(), p]));
+
     if (mode === 'replace') {
+      const enrichedProducts: Product[] = incomingProducts.map(item => {
+        const sku = String(item.sku).trim();
+        const existing = existingMap.get(sku);
+        const seed = seedMediaMap.get(sku);
+        const media = resolveProductMedia(item, existing, seed);
+
+        return {
+          ...item,
+          sku,
+          searchTerms: generateSearchTerms({ sku, name: item.name, category: item.category }),
+          ...media,
+          createdAt: existing?.createdAt || item.createdAt || now,
+          updatedAt: now,
+        };
+      });
+
       await db.products.clear();
-      await db.products.bulkAdd(incomingProducts);
-      newCount = incomingProducts.length;
+      await db.products.bulkAdd(enrichedProducts);
+      newCount = enrichedProducts.length;
     } else {
       // Merge mode
       for (const item of incomingProducts) {
-        const existing = await db.products.where('sku').equals(item.sku).first();
+        const sku = String(item.sku).trim();
+        const existing = existingMap.get(sku);
+        const seed = seedMediaMap.get(sku);
+        const media = resolveProductMedia(item, existing, seed);
+
         if (existing && existing.id) {
           await db.products.update(existing.id, {
             sno: item.sno,
@@ -112,17 +261,17 @@ export async function importProductsToDb(
             memberAmount: item.memberAmount,
             unit: item.unit,
             remarks: item.remarks,
-            searchTerms: generateSearchTerms(item),
-            images: item.images ?? existing.images,
-            primaryImage: item.primaryImage ?? existing.primaryImage,
-            productUrl: item.productUrl ?? existing.productUrl,
+            searchTerms: generateSearchTerms({ sku, name: item.name, category: item.category }),
+            ...media,
             updatedAt: now,
           });
           updatedCount++;
         } else {
           await db.products.add({
             ...item,
-            searchTerms: generateSearchTerms(item),
+            sku,
+            searchTerms: generateSearchTerms({ sku, name: item.name, category: item.category }),
+            ...media,
             createdAt: now,
             updatedAt: now,
           });

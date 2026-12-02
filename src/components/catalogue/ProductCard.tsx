@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Lock, Plus, Package } from 'lucide-react';
 import { ProductWithOffer } from '../../types';
 import { formatINR } from '../../utils/formatters';
@@ -22,6 +22,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
   const displayImage = product.primaryImage || (product.images && product.images[0]) || '';
   const cdnFallback = (product.images || []).find(img => img.startsWith('http')) || '';
   const imagesCount = product.images ? product.images.length : (displayImage ? 1 : 0);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [displayImage]);
 
   return (
     <div
@@ -40,7 +45,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
       {/* Main product row: High-res Studio Image Thumbnail + Info */}
       <div className="flex gap-3 mb-3 items-center">
         <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 bg-slate-50/80 rounded-xl border border-slate-100 overflow-hidden flex items-center justify-center p-1 group-hover:border-slate-200 transition">
-          {displayImage ? (
+          {displayImage && !imgFailed ? (
             <img
               src={displayImage}
               alt={product.name}
@@ -51,7 +56,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect }) =
                 if (cdnFallback && target.src !== cdnFallback) {
                   target.src = cdnFallback;
                 } else {
-                  target.style.display = 'none';
+                  setImgFailed(true);
                 }
               }}
             />
