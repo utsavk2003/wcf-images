@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Product, ProductWithOffer, ImportResult, AppBackup } from '../../types';
 import { parseExcelWorkbook, exportProductsToExcel, createBackupPayload, downloadBackupFile } from '../../utils/excel';
-import { importProductsToDb, restoreDatabaseBackup, seedInitialDataIfNeeded, repairMissingProductMediaFromSeed, db } from '../../db/db';
+import { importProductsToDb, restoreDatabaseBackup, seedInitialDataIfNeeded, repairMissingProductMediaFromSeed, enrichMissingProductMediaFromStore, db } from '../../db/db';
 import { formatINR } from '../../utils/formatters';
 
 interface DataManagementViewProps {
@@ -158,17 +158,19 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
     }
   };
 
-  // Restore missing SKU images or re-sync default catalogue
+  // Restore missing SKU images from local seed/combos and live Wonderchef store
   const handleReloadSeed = async () => {
     setIsProcessing(true);
     try {
       await seedInitialDataIfNeeded();
-      const restoredCount = await repairMissingProductMediaFromSeed();
+      const localCount = await repairMissingProductMediaFromSeed();
+      const liveCount = await enrichMissingProductMediaFromStore(true);
+      const totalRestored = localCount + liveCount;
       setStatusMessage({
         type: 'success',
-        text: restoredCount > 0
-          ? `Restored images and store links for ${restoredCount} matching SKU products!`
-          : 'All matching SKU products already have their images and store links.',
+        text: totalRestored > 0
+          ? `Restored images and store links for ${totalRestored} products (${localCount} catalog/combo, ${liveCount} Wonderchef store)!`
+          : 'All matching products already have their images and store links.',
       });
       onRefresh();
     } catch (err: any) {

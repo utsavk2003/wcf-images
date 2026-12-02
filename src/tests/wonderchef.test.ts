@@ -5,6 +5,7 @@ import { filterProducts, scoreProduct } from '../utils/search';
 import { buildWhatsAppMessage, DEFAULT_SHARE_CONFIG, shareToWhatsApp } from '../utils/whatsapp';
 import { formatINR, formatNumberOnly, parseNumber, generateSearchTerms, formatDate } from '../utils/formatters';
 import { isOfferValid, resolveProductMedia, buildMediaRepairPatch } from '../db/db';
+import { matchCatalogMedia } from '../utils/mediaMatcher';
 import { Product, SelectedItem, Offer, ShareConfig } from '../types';
 
 describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', () => {
@@ -846,6 +847,32 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       expect(patch!.mrp).toBeUndefined();
       expect(patch!.memberAmount).toBeUndefined();
       expect(patch!.distributorAmount).toBeUndefined();
+    });
+
+    it('should match new promotional combos to verified component photos accurately', () => {
+      const seedCatalog: Product[] = JSON.parse(fs.readFileSync('src/data/seedProducts.json', 'utf8'));
+
+      // Verify ALL 402 seed products have valid non-empty images
+      const missingSeedImages = seedCatalog.filter(p => !p.primaryImage || !p.images || p.images.length === 0);
+      expect(missingSeedImages.length).toBe(0);
+
+      // Simulate a brand-new Dec combo SKU not in seed (should pick 3-burner Galaxy cooktop, NOT 4-burner)
+      const comboMedia = matchCatalogMedia(
+        "Galaxy Glass Cooktop 3 Burner Auto SS+Ambrosia Gas Igniter Combo @ 5209 Dec'26",
+        seedCatalog
+      );
+      expect(comboMedia).not.toBeNull();
+      expect(comboMedia!.images.length).toBeGreaterThanOrEqual(2);
+      expect(comboMedia!.primaryImage).toBe('/products/63154813.jpg');
+
+      // Simulate a brand-new Dec combo SKU with Kadhai+Lid
+      const ferroCombo = matchCatalogMedia(
+        "Ferro Enameled 24cm Fry Pan Pink+Ferro Enameled 20cm Kadhai+Lid Pink Dec'26 @ 5240",
+        seedCatalog
+      );
+      expect(ferroCombo).not.toBeNull();
+      expect(ferroCombo!.images).toContain('/products/63155292.jpg');
+      expect(ferroCombo!.images).toContain('/products/63155294.jpg');
     });
   });
 });

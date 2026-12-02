@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ProductWithOffer, SelectedItem } from './types';
-import { seedInitialDataIfNeeded, getAllProductsWithOffers } from './db/db';
+import { seedInitialDataIfNeeded, getAllProductsWithOffers, enrichMissingProductMediaFromStore } from './db/db';
 import { Header } from './components/common/Header';
 import { BottomNav } from './components/common/BottomNav';
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
@@ -34,12 +34,21 @@ export const App: React.FC = () => {
     setIsShareModalOpen,
   } = useSelection();
 
-  // Load products & active offers
+  // Load products & active offers, then fetch live Wonderchef store media for any new SKUs in background
   const loadData = useCallback(async () => {
     try {
       await seedInitialDataIfNeeded();
       const list = await getAllProductsWithOffers();
       setProducts(list);
+
+      enrichMissingProductMediaFromStore()
+        .then(async (fetchedCount) => {
+          if (fetchedCount > 0) {
+            const refreshed = await getAllProductsWithOffers();
+            setProducts(refreshed);
+          }
+        })
+        .catch(() => {});
     } catch (err) {
       console.error('Error loading catalogue:', err);
     } finally {
