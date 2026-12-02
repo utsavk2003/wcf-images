@@ -17,10 +17,15 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       }
     });
 
-    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
       .then(reg => {
         console.log('Wonderchef ServiceWorker registration successful with scope: ', reg.scope);
         reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            reg.update().catch(() => {});
+          }
+        });
       })
       .catch(err => {
         console.log('Wonderchef ServiceWorker registration failed: ', err);
