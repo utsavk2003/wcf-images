@@ -249,11 +249,17 @@ export async function enrichMissingProductMediaFromStore(force = false): Promise
 export async function seedInitialDataIfNeeded(): Promise<number> {
   const count = await db.products.count();
   const now = new Date().toISOString();
-  const versionMeta = await db.meta.get('catalogVersion');
+  const [versionMeta, importMeta] = await Promise.all([
+    db.meta.get('catalogVersion'),
+    db.meta.get('lastImportDate'),
+  ]);
 
-  // If already seeded and on the latest catalog version, repair any wiped media and return
-  if (count > 0 && versionMeta && versionMeta.value === CATALOG_VERSION) {
+  // If already seeded on latest version OR user manually uploaded a monthly Excel, keep their catalogue intact and repair any missing media
+  if (count > 0 && ((versionMeta && versionMeta.value === CATALOG_VERSION) || importMeta?.value)) {
     await repairMissingProductMediaFromSeed();
+    if (!versionMeta || versionMeta.value !== CATALOG_VERSION) {
+      await db.meta.put({ key: 'catalogVersion', value: CATALOG_VERSION });
+    }
     return count;
   }
 

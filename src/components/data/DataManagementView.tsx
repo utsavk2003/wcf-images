@@ -23,7 +23,7 @@ interface DataManagementViewProps {
 }
 
 export const DataManagementView: React.FC<DataManagementViewProps> = ({ products, onRefresh }) => {
-  const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
+  const [importMode, setImportMode] = useState<'merge' | 'replace'>('replace');
   const [isProcessing, setIsProcessing] = useState(false);
   const [parsedData, setParsedData] = useState<{ products: Product[]; result: ImportResult } | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -305,17 +305,17 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
                 <input
                   type="radio"
                   name="importMode"
-                  value="merge"
-                  checked={importMode === 'merge'}
-                  onChange={() => setImportMode('merge')}
+                  value="replace"
+                  checked={importMode === 'replace'}
+                  onChange={() => setImportMode('replace')}
                   className="mt-0.5 text-rose-600 focus:ring-rose-500"
                 />
                 <div className="text-xs">
-                  <span className="font-bold text-slate-900 block">
-                    Update & Merge (Recommended)
+                  <span className="font-bold text-rose-700 block">
+                    Full Replacement (Recommended for Monthly Excel)
                   </span>
                   <span className="text-slate-500 text-[11px]">
-                    Updates existing products matching SKU, adds newly discovered products, and keeps existing product images & promotional offers safe.
+                    Clears all existing products & old promotional offers and loads only the products from this file (keeps images matched by SKU & auto-matches combos).
                   </span>
                 </div>
               </label>
@@ -324,17 +324,17 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
                 <input
                   type="radio"
                   name="importMode"
-                  value="replace"
-                  checked={importMode === 'replace'}
-                  onChange={() => setImportMode('replace')}
+                  value="merge"
+                  checked={importMode === 'merge'}
+                  onChange={() => setImportMode('merge')}
                   className="mt-0.5 text-rose-600 focus:ring-rose-500"
                 />
                 <div className="text-xs">
-                  <span className="font-bold text-rose-700 block">
-                    Full Replacement
+                  <span className="font-bold text-slate-900 block">
+                    Update & Merge
                   </span>
                   <span className="text-slate-500 text-[11px]">
-                    Clears all existing products & old promotional offers and loads only the products from this file (keeps images matched by SKU).
+                    Updates existing products matching SKU, adds newly discovered products, and keeps previous products & images intact.
                   </span>
                 </div>
               </label>
