@@ -207,18 +207,18 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
 /**
  * Import products from parsed Excel data
  * Mode 'merge': Updates existing by SKU, inserts new, preserves images/URLs & offers.
- * Mode 'replace': Replaces all products while preserving existing/seed images/URLs & offers.
+ * Mode 'replace': Full replacement of all products and old promotional offers while keeping images/URLs matching SKU.
  */
 export async function importProductsToDb(
   incomingProducts: Product[],
   mode: 'merge' | 'replace' = 'merge'
 ): Promise<{ updatedCount: number; newCount: number; totalCount: number }> {
-  return await db.transaction('rw', db.products, db.meta, async () => {
+  return await db.transaction('rw', db.products, db.offers, db.meta, async () => {
     let updatedCount = 0;
     let newCount = 0;
     const now = new Date().toISOString();
 
-    // Capture existing products before replace/merge so images & store links are never lost
+    // Capture existing products before replace/merge so images & store links matching SKU are never lost
     const existingProducts = await db.products.toArray();
     const existingMap = new Map(existingProducts.map(p => [String(p.sku).trim(), p]));
 
@@ -240,6 +240,7 @@ export async function importProductsToDb(
       });
 
       await db.products.clear();
+      await db.offers.clear();
       await db.products.bulkAdd(enrichedProducts);
       newCount = enrichedProducts.length;
     } else {

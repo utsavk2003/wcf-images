@@ -66,7 +66,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
 
     if (importMode === 'replace') {
       const confirmed = window.confirm(
-        'Warning: Full Replacement will remove all existing products and replace them with the products from the file. Active promotional offers will be preserved. Are you sure you want to proceed?'
+        'Warning: Full Replacement will remove all existing products and old promotional offers, and load only the products from this file (images matching SKU will be preserved). Are you sure you want to proceed?'
       );
       if (!confirmed) return;
     }
@@ -331,7 +331,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
                     Full Replacement
                   </span>
                   <span className="text-slate-500 text-[11px]">
-                    Clears all existing catalogue products and loads only the products from this file. (Product images, store links & promotional offers remain preserved).
+                    Clears all existing products & old promotional offers and loads only the products from this file (keeps images matched by SKU).
                   </span>
                 </div>
               </label>
