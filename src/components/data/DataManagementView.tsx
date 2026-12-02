@@ -23,7 +23,6 @@ interface DataManagementViewProps {
 }
 
 export const DataManagementView: React.FC<DataManagementViewProps> = ({ products, onRefresh }) => {
-  const [importMode, setImportMode] = useState<'merge' | 'replace'>('replace');
   const [isProcessing, setIsProcessing] = useState(false);
   const [parsedData, setParsedData] = useState<{ products: Product[]; result: ImportResult } | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -60,23 +59,21 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
     }
   };
 
-  // Commit imported products to IndexedDB
+  // Commit imported products to IndexedDB (Full Replacement)
   const handleConfirmImport = async () => {
     if (!parsedData || parsedData.products.length === 0) return;
 
-    if (importMode === 'replace') {
-      const confirmed = window.confirm(
-        'Warning: Full Replacement will remove all existing products and old promotional offers, and load only the products from this file (images matching SKU will be preserved). Are you sure you want to proceed?'
-      );
-      if (!confirmed) return;
-    }
+    const confirmed = window.confirm(
+      'Full Replacement will remove all existing products and old promotional offers, and load only the products from this file (images matching SKU will be preserved). Are you sure you want to proceed?'
+    );
+    if (!confirmed) return;
 
     setIsProcessing(true);
     try {
-      const importStats = await importProductsToDb(parsedData.products, importMode);
+      const importStats = await importProductsToDb(parsedData.products, 'replace');
       setStatusMessage({
         type: 'success',
-        text: `Successfully imported! Added ${importStats.newCount} new products, updated ${importStats.updatedCount} existing products. Total catalogue: ${importStats.totalCount} products.`,
+        text: `Successfully imported! Replaced catalogue with ${importStats.totalCount} products from your file.`,
       });
       setParsedData(null);
       onRefresh();
@@ -295,49 +292,14 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
               </div>
             </div>
 
-            {/* Import Mode Radio Options */}
-            <div className="pt-2 space-y-2">
-              <span className="text-xs font-bold text-slate-700 block">
-                Choose Import Action:
+            {/* Full Replacement Notice */}
+            <div className="p-2.5 rounded-xl border border-rose-200 bg-white text-xs">
+              <span className="font-bold text-rose-700 block">
+                Full Replacement
               </span>
-
-              <label className="flex items-start space-x-2.5 p-2.5 rounded-xl border bg-white cursor-pointer hover:border-slate-300">
-                <input
-                  type="radio"
-                  name="importMode"
-                  value="replace"
-                  checked={importMode === 'replace'}
-                  onChange={() => setImportMode('replace')}
-                  className="mt-0.5 text-rose-600 focus:ring-rose-500"
-                />
-                <div className="text-xs">
-                  <span className="font-bold text-rose-700 block">
-                    Full Replacement (Recommended for Monthly Excel)
-                  </span>
-                  <span className="text-slate-500 text-[11px]">
-                    Clears all existing products & old promotional offers and loads only the products from this file (keeps images matched by SKU & auto-matches combos).
-                  </span>
-                </div>
-              </label>
-
-              <label className="flex items-start space-x-2.5 p-2.5 rounded-xl border bg-white cursor-pointer hover:border-slate-300">
-                <input
-                  type="radio"
-                  name="importMode"
-                  value="merge"
-                  checked={importMode === 'merge'}
-                  onChange={() => setImportMode('merge')}
-                  className="mt-0.5 text-rose-600 focus:ring-rose-500"
-                />
-                <div className="text-xs">
-                  <span className="font-bold text-slate-900 block">
-                    Update & Merge
-                  </span>
-                  <span className="text-slate-500 text-[11px]">
-                    Updates existing products matching SKU, adds newly discovered products, and keeps previous products & images intact.
-                  </span>
-                </div>
-              </label>
+              <span className="text-slate-500 text-[11px]">
+                Clears all existing products & old promotional offers and loads only the products from this file (keeps images matched by SKU & auto-matches combos).
+              </span>
             </div>
 
             {/* Sample items preview */}
@@ -366,9 +328,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    Commit {importMode === 'merge' ? 'Merge & Update' : 'Full Replacement'}
-                  </span>
+                  <span>Commit Full Replacement</span>
                 </>
               )}
             </button>
