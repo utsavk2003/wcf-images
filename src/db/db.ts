@@ -22,7 +22,7 @@ export class WonderchefDatabase extends Dexie {
 
 export const db = new WonderchefDatabase();
 
-export const CATALOG_VERSION = 'v3_2026_11_03_nov_promos';
+export const CATALOG_VERSION = 'v4_2026_12_02_dec_master';
 
 const nonEmptyStr = (val?: string | null): string | undefined => {
   if (!val) return undefined;
@@ -249,17 +249,11 @@ export async function enrichMissingProductMediaFromStore(force = false): Promise
 export async function seedInitialDataIfNeeded(): Promise<number> {
   const count = await db.products.count();
   const now = new Date().toISOString();
-  const [versionMeta, importMeta] = await Promise.all([
-    db.meta.get('catalogVersion'),
-    db.meta.get('lastImportDate'),
-  ]);
+  const versionMeta = await db.meta.get('catalogVersion');
 
-  // If already seeded on latest version OR user manually uploaded a monthly Excel, keep their catalogue intact and repair any missing media
-  if (count > 0 && ((versionMeta && versionMeta.value === CATALOG_VERSION) || importMeta?.value)) {
+  // If already on the current built-in catalog version, keep current products (including custom monthly uploads) & repair any missing media
+  if (count > 0 && versionMeta && versionMeta.value === CATALOG_VERSION) {
     await repairMissingProductMediaFromSeed();
-    if (!versionMeta || versionMeta.value !== CATALOG_VERSION) {
-      await db.meta.put({ key: 'catalogVersion', value: CATALOG_VERSION });
-    }
     return count;
   }
 
@@ -289,17 +283,12 @@ export async function seedInitialDataIfNeeded(): Promise<number> {
     };
   });
 
-  await db.transaction('rw', db.products, db.meta, async () => {
-    if (count === 0) {
-      // First time fresh seed
-      await db.products.bulkAdd(seedProducts);
-      await db.meta.put({ key: 'initialCount', value: seedProducts.length });
-    } else {
-      // Catalog version update: clear old cache and sync to authoritative updated catalog
-      await db.products.clear();
-      await db.products.bulkAdd(seedProducts);
-      await db.meta.put({ key: 'initialCount', value: seedProducts.length });
-    }
+  await db.transaction('rw', db.products, db.offers, db.meta, async () => {
+    await db.products.clear();
+    await db.offers.clear();
+    await db.products.bulkAdd(seedProducts);
+    await db.meta.put({ key: 'initialCount', value: seedProducts.length });
+    await db.meta.delete('lastImportDate');
     await db.meta.put({ key: 'catalogVersion', value: CATALOG_VERSION });
     await db.meta.put({ key: 'lastSeeded', value: now });
   });

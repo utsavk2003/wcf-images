@@ -25,16 +25,17 @@ export function cleanPromoTitle(name: string): string {
 
 /**
  * Splits a promotional combo title into individual component product names
- * while preserving internal '+' phrases such as 'Kadhai+Lid' or 'Chef+Utility+Paring'.
+ * while preserving internal '+'/'&' phrases such as 'Kadhai+Lid' or 'Chef+Utility+Paring'.
  */
 export function splitComboParts(name: string): string[] {
   const cleaned = cleanPromoTitle(name)
     .replace(/\b(kadhai|fp|pan|wok|casserole|bowl|tawa)\s*\+\s*(lid|gl)\b/gi, '$1 $2')
+    .replace(/\b(dutch\s+oven)\s*\+\s*lid\b/gi, '$1 lid')
     .replace(/\bchef\s*\+\s*utility\s*\+\s*paring\b/gi, 'chef utility paring')
     .replace(/\bigniter\s*&\s*knife\b/gi, 'igniter knife');
 
   const parts = cleaned
-    .split('+')
+    .split(/\s*(?:\+|&)\s*/)
     .map(p => p.trim())
     .filter(p => p.length >= 3);
 
@@ -165,7 +166,7 @@ export function matchCatalogMedia(
     let bestScore = 0;
 
     for (const cand of withMedia) {
-      if (!cand.name) continue;
+      if (!cand.name || String(cand.sku || '').startsWith('8000')) continue;
       const score = scoreNameMatch(part, cand.name);
       if (score > bestScore) {
         bestScore = score;

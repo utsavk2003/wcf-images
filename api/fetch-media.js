@@ -26,10 +26,11 @@ function cleanTitle(name) {
 function splitParts(name) {
   const cleaned = cleanTitle(name)
     .replace(/\b(kadhai|fp|pan|wok|casserole|bowl|tawa)\s*\+\s*(lid|gl)\b/gi, '$1 $2')
+    .replace(/\b(dutch\s+oven)\s*\+\s*lid\b/gi, '$1 lid')
     .replace(/\bchef\s*\+\s*utility\s*\+\s*paring\b/gi, 'chef utility paring')
     .replace(/\bigniter\s*&\s*knife\b/gi, 'igniter knife');
 
-  const parts = cleaned.split('+').map(s => s.trim()).filter(s => s.length >= 3);
+  const parts = cleaned.split(/\s*(?:\+|&)\s*/).map(s => s.trim()).filter(s => s.length >= 3);
   return parts.length > 0 ? parts : [cleaned].filter(Boolean);
 }
 

@@ -14,24 +14,24 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
   // 1 & 2: Initial Excel Import & Product Count Verification from Book1.xlsx
   // =========================================================================
   describe('1 & 2: Excel Import & Product Count Verification', () => {
-    it('should correctly parse Book1.xlsx and verify exactly 402 products', () => {
+    it('should correctly parse Book1.xlsx and verify exactly 417 products', () => {
       const buffer = fs.readFileSync('Book1.xlsx');
       const { products, result } = parseExcelWorkbook(buffer);
 
-      expect(products.length).toBe(402);
-      expect(result.importedCount).toBe(402);
+      expect(products.length).toBe(417);
+      expect(result.importedCount).toBe(417);
       expect(result.duplicateSkusInFile.length).toBe(0);
       expect(result.skippedCount).toBe(0);
 
-      // Verify first product matches source workbook row 1 (November promotional offer)
+      // Verify first product matches source workbook row 1 (December promotional offer)
       const first = products[0];
-      expect(first.sku).toBe('80001801');
-      expect(first.name).toBe('Ferro Enameled 24cm Fry Pan Pink+Ferro Enameled 20cm Kadhai+Lid Pink @ 5240');
-      expect(first.category).toBe('Promotional Offer');
-      expect(first.mrp).toBe(7500);
-      expect(first.mop).toBe(5822);
-      expect(first.distributorAmount).toBe(3811);
-      expect(first.memberAmount).toBe(4192);
+      expect(first.sku).toBe('80001814');
+      expect(first.name).toBe('Nigella Pro Hexa Triply Roti tawa 25cm+ 24cm Kadhai Dec26 @4293');
+      expect(first.category).toBe('Non-Electric');
+      expect(first.mrp).toBe(8130);
+      expect(first.mop).toBe(4878);
+      expect(first.distributorAmount).toBe(3122);
+      expect(first.memberAmount).toBe(3434);
       expect(first.unit).toBe('PCS');
 
       // Verify Thyme Haven Air Purifier is correctly parsed
@@ -69,7 +69,7 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       });
 
       expect(duplicates.length).toBe(1);
-      expect(duplicates[0]).toBe('80001801');
+      expect(duplicates[0]).toBe('80001814');
     });
   });
 
@@ -186,14 +186,14 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
     // -----------------------------------------------------------------------
     // Real Catalog Galaxy Search Suite (Verifying all 10 Galaxy products)
     // -----------------------------------------------------------------------
-    describe('Galaxy Search Suite & Query Robustness across 402 Products', () => {
+    describe('Galaxy Search Suite & Query Robustness across 417 Products', () => {
       const allProducts: Product[] = JSON.parse(fs.readFileSync('src/data/seedProducts.json', 'utf8'));
 
       it('should find ALL 10 Galaxy products when searching "galaxy"', () => {
         const results = filterProducts(allProducts, 'galaxy');
         expect(results.length).toBe(10);
         const skus = results.map(r => r.sku);
-        expect(skus).toContain('80001797');
+        expect(skus).toContain('80001803');
         expect(skus).toContain('63154968');
         expect(skus).toContain('63155164');
         expect(skus).toContain('63154966');
@@ -234,7 +234,7 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       it('should find the 3 3-burner Galaxy cooktops for "galaxy 3 burner"', () => {
         const results = filterProducts(allProducts, 'galaxy 3 burner');
         expect(results.length).toBe(3);
-        expect(results.map(r => r.sku).sort()).toEqual(['63154813', '63154967', '80001797'].sort());
+        expect(results.map(r => r.sku).sort()).toEqual(['63154813', '63154967', '80001803'].sort());
       });
 
       it('should find the 2 750W Galaxy products for "galaxy 750w" and "galaxy 750 w"', () => {
@@ -259,9 +259,9 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       });
 
       // ---------------------------------------------------------------------
-      // Global 402-Product Catalogue Coverage & Natural Language Search Tests
+      // Global 417-Product Catalogue Coverage & Natural Language Search Tests
       // ---------------------------------------------------------------------
-      it('should find EVERY product (402/402) by exact SKU at #1 ranking position', () => {
+      it('should find EVERY product (417/417) by exact SKU at #1 ranking position', () => {
         let failures = 0;
         for (const p of allProducts) {
           const res = filterProducts(allProducts, p.sku);
@@ -766,7 +766,7 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
       const buffer = fs.readFileSync('Book1.xlsx');
       const { products } = parseExcelWorkbook(buffer);
 
-      expect(products.length).toBe(402);
+      expect(products.length).toBe(417);
       expect(products[0].images).toBeUndefined();
       expect(products[0].primaryImage).toBeUndefined();
       expect(products[0].productUrl).toBeUndefined();
@@ -852,9 +852,10 @@ describe('Wonderchef Assistant - Comprehensive QA & Business Logic Test Suite', 
     it('should match new promotional combos to verified component photos accurately', () => {
       const seedCatalog: Product[] = JSON.parse(fs.readFileSync('src/data/seedProducts.json', 'utf8'));
 
-      // Verify ALL 402 seed products have valid non-empty images
+      // Verify ALL 417 seed products have valid non-empty images
       const missingSeedImages = seedCatalog.filter(p => !p.primaryImage || !p.images || p.images.length === 0);
       expect(missingSeedImages.length).toBe(0);
+      expect(seedCatalog.length).toBe(417);
 
       // Simulate a brand-new Dec combo SKU not in seed (should pick 3-burner Galaxy cooktop, NOT 4-burner)
       const comboMedia = matchCatalogMedia(
