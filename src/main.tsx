@@ -4,12 +4,23 @@ import App from './App';
 import { SelectionProvider } from './context/SelectionContext';
 import './index.css';
 
-// Register PWA service worker
+// Register PWA service worker and reload once when an updated version activates
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshing = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+
     navigator.serviceWorker.register('/sw.js', { scope: '/' })
       .then(reg => {
         console.log('Wonderchef ServiceWorker registration successful with scope: ', reg.scope);
+        reg.update().catch(() => {});
       })
       .catch(err => {
         console.log('Wonderchef ServiceWorker registration failed: ', err);

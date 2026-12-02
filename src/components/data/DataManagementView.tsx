@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Product, ProductWithOffer, ImportResult, AppBackup } from '../../types';
 import { parseExcelWorkbook, exportProductsToExcel, createBackupPayload, downloadBackupFile } from '../../utils/excel';
-import { importProductsToDb, restoreDatabaseBackup, seedInitialDataIfNeeded, db } from '../../db/db';
+import { importProductsToDb, restoreDatabaseBackup, seedInitialDataIfNeeded, repairMissingProductMediaFromSeed, db } from '../../db/db';
 import { formatINR } from '../../utils/formatters';
 
 interface DataManagementViewProps {
@@ -158,25 +158,26 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
     }
   };
 
-  // Reload original Book1.xlsx seed data
+  // Restore missing SKU images or re-sync default catalogue
   const handleReloadSeed = async () => {
-    if (confirm('Re-import / repair missing images from the default Wonderchef catalogue? Existing promotional offers will be preserved.')) {
-      setIsProcessing(true);
-      try {
-        await seedInitialDataIfNeeded();
-        setStatusMessage({
-          type: 'success',
-          text: 'Default Book1.xlsx catalogue verified and loaded.',
-        });
-        onRefresh();
-      } catch (err: any) {
-        setStatusMessage({
-          type: 'error',
-          text: err?.message || 'Failed to reload seed data.',
-        });
-      } finally {
-        setIsProcessing(false);
-      }
+    setIsProcessing(true);
+    try {
+      await seedInitialDataIfNeeded();
+      const restoredCount = await repairMissingProductMediaFromSeed();
+      setStatusMessage({
+        type: 'success',
+        text: restoredCount > 0
+          ? `Restored images and store links for ${restoredCount} matching SKU products!`
+          : 'All matching SKU products already have their images and store links.',
+      });
+      onRefresh();
+    } catch (err: any) {
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Failed to restore product images.',
+      });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -417,17 +418,17 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({ products
         </button>
       </div>
 
-      {/* 3. Original Seed Reset Shortcut */}
+      {/* 3. Restore / Repair SKU Images */}
       <div className="bg-slate-50 rounded-3xl p-4 border border-slate-200/60 flex items-center justify-between">
         <div>
-          <span className="text-xs font-bold text-slate-700 block">Default Seed Data</span>
-          <span className="text-[11px] text-slate-400">Restore 402 products & repair missing images</span>
+          <span className="text-xs font-bold text-slate-700 block">Product Images Repair</span>
+          <span className="text-[11px] text-slate-400">Restore matching SKU images without changing prices</span>
         </div>
         <button
           onClick={handleReloadSeed}
           className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 active:scale-95 transition"
         >
-          Verify / Reload
+          Restore Images
         </button>
       </div>
     </div>
